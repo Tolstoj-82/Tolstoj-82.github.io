@@ -55,7 +55,42 @@
         border-color: #fff;
         color: #215e99;
       }
-      /* Set all four sides explicitly; the old accordion rules removed the top. */
+      #tool-categories {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        padding: 4px 0;
+        min-width: 172px;
+        border: 1px solid #d1dae3;
+        border-radius: 6px;
+        box-shadow: 0 4px 12px #102f4a24;
+        background: white;
+      }
+      #tool-categories button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 10px 14px;
+        border: 0;
+        font: 15px/1.4 system-ui, sans-serif;
+        color: #203347;
+        background: transparent;
+        cursor: pointer;
+      }
+      #tool-categories button::before { content: ""; width: 1em; }
+      #tool-categories button[aria-pressed="true"]::before { content: "✓"; color: #215e99; }
+      #tool-categories button:hover, #tool-categories button:focus-visible { background: #eaf3fc; }
+      .card-media .project-card-art.qr-preview {
+        border: 0;
+        background: url("favicon-32x32.png") center / 18px 18px no-repeat,
+                    linear-gradient(white, white) center / 21px 21px no-repeat,
+                    url("assets/images/qr-coder.svg") center / 147px 147px no-repeat white;
+      }
+      #projects-panel > [hidden], #projects-panel .directory-abbreviation-note[hidden] { display: none; }
+      #projects-panel[data-category="other"] {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+      }
       #projects-panel {
         border: 2px solid #007dcc;
       }
@@ -174,9 +209,9 @@
         border: 2px solid #b8c9da;
         border-radius: 12px;
         background: #fff;
-        box-shadow: 0 2px 5px rgba(30, 54, 80, 0.035);
+        box-shadow: none;
         color: #24364b;
-        transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+        transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
       }
       #external-links-panel > a strong,
       #external-links-panel > .external-link-static strong {
@@ -209,7 +244,7 @@
         border-color: #215e99;
         background: #f0f6fc;
         transform: translateY(-4px);
-        box-shadow: 0 10px 24px rgba(33, 94, 153, 0.17);
+        box-shadow: none;
         color: #215e99;
       }
       #external-links-panel > a:hover strong { color: #215e99; }
@@ -228,6 +263,13 @@
       #external-links-panel > a, #external-links-panel > .external-link-static { padding: 22px; min-width: 0; }
       #external-links-panel .link-card-heading { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; width: 100%; }
       #external-links-panel .link-card-heading .link-favicon { flex: 0 0 28px; width: 28px; height: 28px; margin: 0; }
+      #external-links-panel .link-favicon:hover,
+      #external-links-panel > a:is(:hover, :focus-visible) .link-favicon {
+        transform: scale(1.25);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #external-links-panel .link-favicon { transition: transform 160ms ease; }
+      }
       #external-links-panel .link-card-heading strong { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       #external-links-panel .link-card-heading + span { color: #647387; font-size: 0.9rem; line-height: 1.55; }
 
@@ -319,11 +361,12 @@
             type="button"
             role="tab"
             id="tools-section"
+            popovertarget="tool-categories"
             aria-selected="false"
             tabindex="-1"
             aria-controls="projects-panel"
           >
-            <span>My Tools</span>
+            <span>My Tools <span aria-hidden="true">▾</span></span>
           </button>
           <button
             class="section-tab"
@@ -372,6 +415,10 @@
           </button>
         </div>
       </header>
+      <div id="tool-categories" popover role="group" aria-label="Tool categories">
+        <button type="button" value="tetris" aria-pressed="true">Tetris Projects</button>
+        <button type="button" value="other" aria-pressed="false">Other Projects</button>
+      </div>
       <div class="menu-container" id="site-menu" aria-hidden="true">
         <button class="close-btn" id="close-icon" type="button" aria-label="Close menu">✖</button>
         <button class="accordion active" type="button" aria-expanded="true" aria-controls="highlights-menu">
@@ -859,6 +906,16 @@
                     >Vadim's Website</a
                   >
                 </div>
+              </div>
+            </div>
+            <div class="grid-item" data-category="other" hidden>
+              <div class="grid-item-wrapper">
+                <a href="content/martin-jakob/qr-code/index.html" class="grid-item-clickable">
+                  <div class="project-card-art qr-preview" aria-hidden="true"></div>
+                  <h3>QR Coder</h3>
+                  <div class="card-labels"><span class="card-label status-working">Working</span></div>
+                  <p>Create custom QR codes with colors and logos, or import CSV and JSON files to export a batch as PNG or SVG.</p>
+                </a>
               </div>
             </div>
           </section>
@@ -1753,7 +1810,7 @@
     </div>
     <script src="assets/data/players-fallback.js?v=20260727-5"></script>
     <script src="assets/data/player-images.js?v=20260727-2"></script>
-    <script src="script.js?v=20261120-1"></script>
+    <script src="script.js?v=20261214-1"></script>
     <div
       id="imageModal"
       class="modal"

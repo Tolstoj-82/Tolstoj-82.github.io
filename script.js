@@ -859,9 +859,7 @@ document.addEventListener("DOMContentLoaded", () => {
       panel.append(...items);
     }
 
-    const showAllItems = () => items.forEach((item) => { item.hidden = false; });
-    showAllItems();
-    expandablePanels.push({ panel, items, showAllItems });
+    expandablePanels.push({ panel, items });
   });
 
   expandablePanels
@@ -870,7 +868,7 @@ document.addEventListener("DOMContentLoaded", () => {
         panel.id,
       ),
     )
-    .forEach(({ panel, items, showAllItems }) => {
+    .forEach(({ panel, items }) => {
       const controls = document.createElement("div");
       controls.className = "directory-controls";
 
@@ -904,22 +902,45 @@ document.addEventListener("DOMContentLoaded", () => {
       controls.append(resultCount, createDirectoryDivider());
       panel.prepend(controls);
 
-      search.addEventListener("input", () => {
+      const filterItems = () => {
         const query = search.value.trim().toLocaleLowerCase();
-        if (!query) {
-          resultCount.textContent = "";
-          showAllItems();
-          return;
-        }
-
         let matches = 0;
         items.forEach((item) => {
-          const isMatch = item.textContent.toLocaleLowerCase().includes(query);
-          item.hidden = !isMatch;
-          if (isMatch) matches += 1;
+          const inCategory = !panel.dataset.category ||
+            (item.dataset.category || "tetris") === panel.dataset.category;
+          item.hidden = !inCategory || (query !== "" && !item.textContent.toLocaleLowerCase().includes(query));
+          if (!item.hidden) matches += 1;
         });
-        resultCount.textContent = `${matches} result${matches === 1 ? "" : "s"}`;
-      });
+        resultCount.textContent = query ? `${matches} result${matches === 1 ? "" : "s"}` : "";
+      };
+      search.addEventListener("input", filterItems);
+
+      if (panel.id === "projects-panel") {
+        const categories = document.getElementById("tool-categories");
+        const trigger = document.getElementById("tools-section");
+        panel.dataset.category = "tetris";
+        categories.addEventListener("beforetoggle", (event) => {
+          if (event.newState !== "open") return;
+          const rect = trigger.getBoundingClientRect();
+          categories.style.left = `${Math.max(4, Math.min(rect.left, innerWidth - 200))}px`;
+          categories.style.top = `${rect.bottom + 4}px`;
+        });
+        window.addEventListener("resize", () => categories.hidePopover());
+        const choices = categories.querySelectorAll("button");
+        choices.forEach((choice) => {
+          choice.addEventListener("click", () => {
+            panel.dataset.category = choice.value;
+            choices.forEach(button => button.setAttribute("aria-pressed", String(button === choice)));
+            controls.querySelector(".directory-abbreviation-note").hidden = choice.value !== "tetris";
+            search.value = "";
+            filterItems();
+            categories.hidePopover();
+            setMenuOpen(false);
+            panel.focus({ preventScroll: true });
+          });
+        });
+      }
+      filterItems();
     });
 
   const tabs = Array.from(document.querySelectorAll('.section-tab'));
@@ -1002,7 +1023,7 @@ document.addEventListener("DOMContentLoaded", () => {
     tab.addEventListener('click', () => {
       activateTab(tab);
       setTabRoute(tab);
-      if (tabList?.parentElement === menuContainer) { setMenuOpen(false); document.getElementById(tab.getAttribute('aria-controls'))?.focus({preventScroll:true}); }
+      if (tab.id !== "tools-section" && tabList?.parentElement === menuContainer) { setMenuOpen(false); document.getElementById(tab.getAttribute('aria-controls'))?.focus({preventScroll:true}); }
     });
     tab.addEventListener('keydown', (event) => {
       let next;
