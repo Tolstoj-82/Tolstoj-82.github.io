@@ -20,6 +20,18 @@
     border-radius: 8px;
     overflow: hidden;
     text-align: center;
+}
+
+:is(#projects-panel, #articles-panel) .grid-item {
+    transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+:is(#projects-panel, #articles-panel) .grid-item:has(.grid-item-clickable:is(:hover, :focus-visible, .show-mobile-description)) {
+    border-color: var(--card-accent);
+    box-shadow: var(--wb-card-shadow);
+}
+
+.grid-item:not(:where(#projects-panel *, #articles-panel *)) {
     transform: translateY(0);
     transition: transform 0.22s ease;
 }
@@ -138,7 +150,7 @@
     background-color: #fff;
 }
 
-.grid-item:hover {
+.grid-item:hover:not(:where(#projects-panel *, #articles-panel *)) {
     transform: translateY(-5px);
 }
 
@@ -168,6 +180,7 @@
     width: 100%;
     height: 150px;
     overflow: hidden;
+    overflow: clip;
     border-radius: 6px;
 }
 
@@ -266,9 +279,9 @@
 .card-media p {
     position: absolute;
     z-index: 5;
-    inset: 0;
+    inset: 100% 0 auto;
     width: 100%;
-    height: 150px;
+    height: 100%;
     box-sizing: border-box;
     display: block;
     align-content: center;
@@ -282,32 +295,32 @@
     line-height: 1.45;
     text-align: center;
     text-wrap: balance;
-    opacity: 1;
+    /* Slide within the media box without a transformed layer over the image. */
+    visibility: hidden;
     pointer-events: none;
-    transform: translateY(100%);
-    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: top 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.42s;
 }
 
-.section-apps .card-media p {
-    border-color: #007DCC;
-    background: linear-gradient(135deg, #007DCC 0%, #2697dd 100%);
+:is(.section-apps, .section-games-patches, .section-articles) .card-media p {
+    border-color: transparent;
+    background: var(--card-gradient, #244f6c);
 }
 
 .section-games-patches .card-media p {
-    border-color: #FFB900;
-    background: linear-gradient(135deg, #FFB900 0%, #ffd258 100%);
     color: #172b4d;
 }
 
-.section-articles .card-media p {
-    border-color: #B2054C;
-    background: linear-gradient(135deg, #B2054C 0%, #d12b6c 100%);
+@media (hover: hover), (min-width: 701px) {
+    .grid-item-clickable:hover .card-media p {
+        visibility: visible;
+        top: 0;
+    }
 }
 
-.grid-item-clickable:hover .card-media p,
 .grid-item-clickable:focus-visible .card-media p,
 .grid-item-clickable.show-mobile-description .card-media p {
-    transform: translateY(0);
+    visibility: visible;
+    top: 0;
 }
 
 .mobile-card-info {
@@ -383,16 +396,6 @@
     .mobile-card-info[aria-pressed="true"] {
         background: #fff;
         color: #172b4d;
-    }
-}
-
-@media (max-width: 700px) and (hover: none) {
-    .grid-item-clickable:hover .card-media p {
-        transform: translateY(100%);
-    }
-
-    .grid-item-clickable.show-mobile-description .card-media p {
-        transform: translateY(0);
     }
 }
 

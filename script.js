@@ -676,9 +676,20 @@ document.addEventListener("DOMContentLoaded", () => {
     hideIntroSingers();
   });
 
+  const categories = document.getElementById("tool-categories");
+  const toolsTrigger = document.getElementById("tools-section");
+  function expandToolCategories(open) {
+    categories.inert = !open;
+    toolsTrigger.setAttribute("aria-expanded", String(open));
+  }
+  function closeToolCategories() {
+    if (categories?.matches(":popover-open")) categories.hidePopover();
+    else if (categories && menuContainer?.contains(categories)) expandToolCategories(false);
+  }
   const setMenuOpen = (isOpen) => {
     if (!menuContainer || !menuButton || !closeButton) return;
     menuContainer.classList.toggle("active", isOpen);
+    if (!isOpen) closeToolCategories();
     document.body.classList.toggle("menu-open", isOpen);
     menuContainer.setAttribute("aria-hidden", String(!isOpen));
     menuButton.setAttribute("aria-expanded", String(isOpen));
@@ -952,16 +963,21 @@ document.addEventListener("DOMContentLoaded", () => {
       search.addEventListener("input", filterItems);
 
       if (panel.id === "projects-panel") {
-        const categories = document.getElementById("tool-categories");
-        const trigger = document.getElementById("tools-section");
         panel.dataset.category = "tetris";
-        categories.addEventListener("beforetoggle", (event) => {
-          if (event.newState !== "open") return;
-          const rect = trigger.getBoundingClientRect();
-          categories.style.left = `${Math.max(4, Math.min(rect.left, innerWidth - 200))}px`;
-          categories.style.top = `${rect.bottom + 4}px`;
+        toolsTrigger.addEventListener("click", () => {
+          if (menuContainer.contains(categories)) expandToolCategories(categories.inert);
         });
-        window.addEventListener("resize", () => categories.hidePopover());
+        categories.addEventListener("beforetoggle", (event) => {
+          toolsTrigger.setAttribute("aria-expanded", String(event.newState === "open"));
+          if (event.newState !== "open") return;
+          const rect = toolsTrigger.getBoundingClientRect();
+          const width = parseFloat(getComputedStyle(categories).width);
+          categories.style.left = `${Math.max(8, Math.min(rect.left + (rect.width - width) / 2, innerWidth - width - 8))}px`;
+          categories.style.top = `${rect.bottom + 6}px`;
+        });
+        window.addEventListener("resize", () => {
+          if (categories.matches(":popover-open")) categories.hidePopover();
+        });
         const choices = categories.querySelectorAll("button");
         choices.forEach((choice) => {
           choice.addEventListener("click", () => {
@@ -971,7 +987,6 @@ document.addEventListener("DOMContentLoaded", () => {
             toolFilters.expand(false);
             toolFilters.toggle.hidden = choice.value !== "tetris";
             resetTools();
-            categories.hidePopover();
             setMenuOpen(false);
             panel.focus({ preventScroll: true });
           });
@@ -989,6 +1004,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const updateTabLocation = () => {
       // Measure an invisible copy in its desktop context even while tabs are in the menu.
       const measure = tabList.cloneNode(true);
+      measure.querySelector('#tool-categories')?.remove();
       measure.removeAttribute('role');measure.setAttribute('aria-hidden','true');measure.inert=true;
       measure.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
       measure.style.cssText='position:absolute;visibility:hidden;pointer-events:none;width:max-content;max-width:none;justify-content:flex-start;';
@@ -1009,10 +1025,20 @@ document.addEventListener("DOMContentLoaded", () => {
       siteHeader.classList.toggle('tabs-in-menu', collapse);
       const focused = tabList.contains(document.activeElement);
       if (collapse && tabList.parentElement !== menuContainer) {
+        closeToolCategories();
+        categories.removeAttribute('popover');
+        toolsTrigger.removeAttribute('popovertarget');
+        expandToolCategories(false);
+        toolsTrigger.after(categories);
         menuContainer.insertBefore(tabList, document.getElementById('highlights-menu')?.previousElementSibling || null);
         tabList.setAttribute('aria-orientation','vertical');
         if(focused)menuButton?.focus();
       } else if (!collapse && tabList.parentElement !== siteHeader) {
+        categories.setAttribute('popover', 'auto');
+        categories.inert = false;
+        siteHeader.after(categories);
+        toolsTrigger.setAttribute('popovertarget', categories.id);
+        toolsTrigger.setAttribute('aria-expanded', 'false');
         marker.after(tabList);tabList.setAttribute('aria-orientation','horizontal');
       }
     };
@@ -1028,6 +1054,15 @@ document.addEventListener("DOMContentLoaded", () => {
     updateTabLocation();
   }
   const romNotice = document.getElementById('romNotice');
+  const noticeHeader = document.querySelector('.workbench-header');
+  const noticeObserver = new ResizeObserver(() => {
+    romNotice.style.setProperty('--header-height', noticeHeader.offsetHeight + 'px');
+  });
+  const noticeBackground = document.querySelectorAll('.page-content, .site-footer');
+  romNotice?.addEventListener('close', () => {
+    noticeObserver.disconnect();
+    noticeBackground.forEach(el => el.inert = false);
+  });
   let romNoticeShown = false;
   const activateTab = (tab) => {
     tabs.forEach((candidate) => {
@@ -1038,8 +1073,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     if (tab.id !== 'games-section') {
       if (romNotice?.open) romNotice.close();
-    } else if (!romNoticeShown && romNotice?.showModal) {
-      romNotice.showModal();
+    } else if (!romNoticeShown && romNotice?.show) {
+      noticeObserver.observe(noticeHeader);
+      noticeBackground.forEach(el => el.inert = true);
+      romNotice.show();
       romNoticeShown = true;
     }
   };
@@ -1958,6 +1995,7 @@ document.addEventListener("DOMContentLoaded", () => {
     closePersonModal();
     closeGameModal();
     closeMaintenanceModal();
+    if (romNotice?.open && !menuContainer?.classList.contains("active")) romNotice.close();
     if (menuContainer?.classList.contains("active")) setMenuOpen(false);
   });
 });

@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tolstoj's Workbench</title>
-    <link rel="stylesheet" href="assets/styles/general.css?v=20261220-1" />
-    <link rel="stylesheet" href="assets/styles/grid.css?v=20261116-2" />
+    <link rel="stylesheet" href="assets/styles/general.css?v=20261221-5" />
+    <link rel="stylesheet" href="assets/styles/grid.css?v=20261221-4" />
     <link rel="stylesheet" href="assets/styles/header.css?v=20261120-2" />
     <link rel="stylesheet" href="assets/styles/layouts.css" />
     <link rel="stylesheet" href="assets/styles/modal.css?v=20260727-1" />
@@ -60,10 +60,11 @@
         inset: auto;
         margin: 0;
         padding: 4px 0;
-        min-width: 172px;
-        border: 1px solid #d1dae3;
+        width: 182px;
+        box-sizing: border-box;
+        border: 1px solid var(--wb-border);
         border-radius: 6px;
-        box-shadow: 0 4px 12px #102f4a24;
+        box-shadow: 0 4px 12px #172b4d24;
         background: white;
       }
       #tool-categories button {
@@ -71,16 +72,37 @@
         align-items: center;
         gap: 8px;
         width: 100%;
-        padding: 10px 14px;
+        padding: 7px 14px;
         border: 0;
-        font: 15px/1.4 system-ui, sans-serif;
-        color: #203347;
+        border-radius: 0;
+        box-shadow: none;
+        font: 400 .95rem/1.4 var(--wb-body);
+        color: var(--wb-ink);
         background: transparent;
         cursor: pointer;
       }
-      #tool-categories button::before { content: ""; width: 1em; }
-      #tool-categories button[aria-pressed="true"]::before { content: "✓"; color: #215e99; }
-      #tool-categories button:hover, #tool-categories button:focus-visible { background: #eaf3fc; }
+      #tool-categories button[aria-pressed="true"]::after { content: "\2713"; margin-left: auto; color: var(--wb-brand); }
+      #tool-categories button:is(:hover, :focus-visible) { background: #eaf3fc; }
+      .tools-label { display: flex; align-items: center; gap: 9px; }
+      .tools-label::after {
+        content: ""; width: 7px; height: 7px; margin-top: -4px;
+        border: solid currentColor; border-width: 0 2px 2px 0;
+        transform: rotate(45deg); transition: transform 180ms ease;
+      }
+      #tools-section[aria-expanded="true"] .tools-label::after { transform: translateY(4px) rotate(225deg); }
+      #site-menu .tools-label { justify-content: space-between; }
+      #site-menu #tool-categories {
+        position: static; display: grid; grid-template-rows: 1fr;
+        width: auto; padding: 0; border: 0; border-radius: 0;
+        box-shadow: none; background: var(--wb-canvas);
+        transition: grid-template-rows 220ms ease;
+      }
+      #site-menu #tool-categories[inert] { grid-template-rows: 0fr; }
+      #site-menu #tool-categories > div { min-height: 0; overflow: hidden; }
+      #site-menu #tool-categories button { padding: 10px 16px 10px 30px; min-height: 44px; }
+      @media (prefers-reduced-motion: reduce) {
+        #site-menu #tool-categories, .tools-label::after { transition: none; }
+      }
       .card-media .project-card-art.qr-preview {
         border: 0;
         background: url("favicon-32x32.png") center / 18px 18px no-repeat,
@@ -146,23 +168,26 @@
         border: 0;
         color: #fff;
       }
+      #tools-section { --tab-accent: var(--wb-tools); }
+      #games-section { --tab-accent: var(--wb-games); }
+      #articles-section { --tab-accent: var(--wb-articles); }
+      #people-section { --tab-accent: var(--wb-people); }
+      #external-links-title { --tab-accent: var(--wb-links); }
       header.workbench-header .section-tab::after {
         content: "";
         position: absolute;
         left: 4px;
         right: 4px;
         bottom: 3px;
-        height: 3px;
-        background: #fff;
+        height: 4px;
+        border-radius: 2px;
+        box-shadow: 0 0 0 1px #fff;
+        background: var(--tab-accent, currentColor);
         transform: scaleX(0);
         transition: transform 150ms ease;
       }
-      header.workbench-header .section-tab:hover::after {
-        transform: scaleX(1);
-      }
+      header.workbench-header .section-tab:hover::after,
       header.workbench-header .section-tab[aria-selected="true"]::after {
-        height: 3px;
-        background: #fff;
         transform: scaleX(1);
       }
       @media (max-width: 900px) {
@@ -364,11 +389,12 @@
             role="tab"
             id="tools-section"
             popovertarget="tool-categories"
+            aria-expanded="false"
             aria-selected="false"
             tabindex="-1"
             aria-controls="projects-panel"
           >
-            <span>My Tools <span aria-hidden="true">▾</span></span>
+            <span class="tools-label">My Tools</span>
           </button>
           <button
             class="section-tab"
@@ -418,8 +444,10 @@
         </div>
       </header>
       <div id="tool-categories" popover role="group" aria-label="Tool categories">
-        <button type="button" value="tetris" aria-pressed="true">Tetris Projects</button>
-        <button type="button" value="other" aria-pressed="false">Other Projects</button>
+        <div>
+          <button type="button" value="tetris" aria-pressed="true">Tetris Projects</button>
+          <button type="button" value="other" aria-pressed="false">Other Projects</button>
+        </div>
       </div>
       <div class="menu-container" id="site-menu" aria-hidden="true">
         <button class="close-btn" id="close-icon" type="button" aria-label="Close menu">✖</button>
@@ -436,6 +464,20 @@
         </ul>
       </div>
 
+      <dialog id="romNotice" aria-labelledby="romNoticeTitle" aria-describedby="romNoticeText">
+        <form method="dialog">
+          <div class="rom-heading">
+            <h2 id="romNoticeTitle">ROMs under construction</h2>
+            <button type="submit" class="rom-close" aria-label="Close notice">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 4L16 16M16 4L4 16"/>
+              </svg>
+            </button>
+          </div>
+          <p id="romNoticeText">You can browse the collection now. Some ROMs, previews and descriptions are still being added.</p>
+          <button type="submit" autofocus>Browse ROMs</button>
+        </form>
+      </dialog>
       <div class="page-content">
         <main>
           <section
@@ -1331,14 +1373,7 @@
     </div>
     <script src="assets/scripts/catalog.js"></script>
     <script src="assets/scripts/game-directory.js?v=20261219-3"></script>
-    <dialog id="romNotice" aria-labelledby="romNoticeTitle" aria-describedby="romNoticeText">
-      <h2 id="romNoticeTitle">ROMs under construction</h2>
-      <p id="romNoticeText">You can browse the collection now. Some ROMs, previews and descriptions are still being added.</p>
-      <form method="dialog">
-        <button type="submit" autofocus>Browse ROMs</button>
-      </form>
-    </dialog>
-    <script src="script.js?v=20261220-1"></script>
+    <script src="script.js?v=20261221-2"></script>
     <div
       id="imageModal"
       class="modal"

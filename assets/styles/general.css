@@ -15,6 +15,7 @@
     --wb-people: #008a78;
     --wb-links: #d95d0b;
     --wb-community: #6750a4;
+    --wb-card-shadow: 0 8px 18px rgba(23, 43, 77, 0.16);
     --wb-body: "Outfit", sans-serif;
     --wb-heading: "Arvo", serif;
     --wb-pixel: "GB Pixel", monospace;
@@ -30,7 +31,23 @@
     --wb-space-6: 32px;
 }
 
-#romNotice {
+#romNotice[open] {
+    position: fixed;
+    inset: var(--header-height, 80px) 0 0;
+    z-index: 999;
+    display: flex;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 12px;
+    border: 0;
+    overflow: auto;
+    background: #172b4d80;
+}
+#romNotice form {
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
     width: min(410px, 90vw);
     box-sizing: border-box;
     margin: auto;
@@ -42,15 +59,23 @@
     box-shadow: 0 16px 60px #172b4d40;
     text-align: left;
 }
-#romNotice::backdrop { background: #172b4d80; }
-#romNotice::before {
+#romNotice form::before {
     content: "";
     display: block;
     height: 10px;
     margin: -28px -28px 24px;
     background: repeating-linear-gradient(-45deg, var(--wb-games) 0 14px, var(--wb-ink) 14px 28px);
 }
-#romNotice h2 { margin: 0; font: bold 1.4rem/1.3 var(--wb-heading); }
+#romNotice .rom-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 6px 6px 15px;
+    border-radius: 10px;
+    background: var(--wb-brand);
+}
+#romNotice h2 { width: auto; margin: 0; padding: 0; font: bold 1.2rem/1.3 var(--wb-heading); }
 #romNotice p { margin: 12px 0 22px; font: 1rem/1.5 var(--wb-body); color: var(--wb-muted); }
 #romNotice button {
     background: var(--wb-games);
@@ -62,6 +87,18 @@
     cursor: pointer;
 }
 #romNotice button:hover { background: #ffcd49; }
+#romNotice .rom-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: white;
+    background: #ffffff20;
+}
+#romNotice .rom-close:hover { background: white; color: var(--wb-brand); }
+#romNotice .rom-close:focus-visible { outline: 2px solid white; outline-offset: 1px; }
 #romNotice button:focus-visible { outline: var(--wb-focus); outline-offset: 3px; }
 
 @font-face {
@@ -731,6 +768,15 @@ h2 {
     margin: 0;
 }
 
+#projects-panel { --card-accent: var(--wb-tools); --card-start: 0 78 136; --card-end: 0 114 183; }
+#articles-panel { --card-accent: var(--wb-articles); --card-start: 131 0 54; --card-end: 197 28 93; }
+#games-patches-panel { --card-accent: var(--wb-games); --card-start: 255 185 0; --card-end: 255 218 102; }
+#people-panel { --card-accent: var(--wb-people); --card-start: 0 114 99; --card-end: 28 161 139; }
+
+:is(#projects-panel, #articles-panel, #games-patches-panel, #people-panel) {
+    --card-gradient: linear-gradient(135deg, rgb(var(--card-start) / 96%), rgb(var(--card-end) / 94%));
+}
+
 .person-card {
     position: relative;
     display: flex;
@@ -751,12 +797,8 @@ h2 {
 .person-card:hover,
 .person-card:focus-visible {
     z-index: 20;
-    border-color: var(--wb-people);
-    box-shadow: 0 8px 18px rgba(23, 43, 77, 0.16);
-}
-
-#games-patches-panel .game-directory-card {
-    transition: box-shadow 0.22s ease;
+    border-color: var(--card-accent, var(--wb-people));
+    box-shadow: var(--wb-card-shadow);
 }
 
 /* Keep the label width constant while the artwork moves into its frame. */
@@ -898,11 +940,6 @@ h2 {
 .game-label[data-label="Gameplay"] { background: #c9ea78; }
 .game-label[data-label="Personalized"] { background: #f7a9db; }
 .game-label[data-label="Level select"] { background: #e2b893; }
-
-#games-patches-panel .game-directory-card:hover,
-#games-patches-panel .game-directory-card:focus-visible {
-    border-color: var(--wb-border);
-}
 
 .person-card.person-card--highlighted,
 .person-card.person-card--highlighted:hover,
@@ -1179,7 +1216,7 @@ h2 {
 #games-patches-panel .game-directory-card .person-summary {
     opacity: 0;
     transition: opacity 0.18s ease;
-    background: linear-gradient(135deg, rgba(255, 185, 0, 0.96), rgba(255, 218, 102, 0.96));
+    background: var(--card-gradient);
     color: var(--wb-ink);
 }
 
@@ -1190,7 +1227,7 @@ h2 {
 #people-panel .person-card:hover .person-summary,
 #people-panel .person-card:focus-visible .person-summary,
 #people-panel .person-card.show-mobile-description .person-summary {
-    background: linear-gradient(135deg, rgba(0, 114, 99, 0.96), rgba(28, 161, 139, 0.94));
+    background: var(--card-gradient);
     color: #fff;
 }
 
@@ -2536,7 +2573,6 @@ a.site-footer-button:hover {
 
 .game-label-filters .game-contributor {
     background: #e6f1fc;
-    border-color: #aac7e4;
     color: #174875;
 }
 
@@ -2549,7 +2585,7 @@ a.site-footer-button:hover {
 .game-filter-reset {
     min-height: 34px;
     padding: 5px 10px;
-    border: 2px solid transparent;
+    border: 2px solid #71839a;
     border-radius: var(--wb-pill);
     color: var(--wb-ink);
     font: 600 .85rem/1.2 "Outfit", sans-serif;
@@ -2564,6 +2600,9 @@ a.site-footer-button:hover {
 
 .game-label-filters button {
     position: relative;
+    min-height: 0;
+    padding: 3px 8px;
+    font-size: .78rem;
     max-width: 100%;
     overflow-wrap: anywhere;
 }

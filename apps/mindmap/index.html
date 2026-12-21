@@ -4,12 +4,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mind Mapper</title>
 <link rel="icon" href="map.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261221-6">
 <header>
- <a href="../../index.html#projects-panel" title="Back to tools"><img src="map.svg" width="38" alt="Tools"></a>
+ <a href="index.html" title="Mind Mapper"><img src="map.svg" width="38" alt="Mind Mapper"></a>
  <h1>Mind Mapper</h1>
  <span id="status" role="status"></span>
- <button id="language" lang="de" title="Deutsch">DE</button>
+ <div id="language" role="group" aria-label="Language">
+  <span class="language-thumb" aria-hidden="true">
+   <img src="../../assets/images/flags/gb.svg" alt="">
+   <img src="../../assets/images/flags/de.svg" alt="">
+  </span>
+  <button lang="en" aria-label="English" aria-pressed="true">EN</button>
+  <button lang="de" aria-label="Deutsch" aria-pressed="false">DE</button>
+ </div>
  <button id="selectMode" aria-pressed="false">Select</button>
  <button id="settings" title="Settings" aria-label="Settings" aria-haspopup="dialog">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -160,5 +167,5 @@
  </form>
 </dialog>
 <script src="language.js"></script>
-<script src="map.js"></script>
+<script src="map.js?v=20261221-5"></script>
 </html>

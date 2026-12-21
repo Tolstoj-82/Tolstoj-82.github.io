@@ -163,18 +163,27 @@ function starIcon(){
  return icon;
 }
 function resizeControl(el,node){
- const grip=button(el,'',t('Resize with drag or arrow keys. Double-click to reset.'),null,'resize');
- const icon=vector('svg',{width:15,height:15,viewBox:'0 0 16 16','aria-hidden':true});
- icon.append(vector('path',{d:'M3 13 13 3M9 13 13 9',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round'}));
- grip.append(icon);
+ const frame=document.createElement('div');
+ frame.className='resize-frame';
+ el.append(frame);
+ for(const corner of ['se','sw','nw','ne'])resizeCorner(frame,el,node,corner);
+}
+function resizeCorner(frame,el,node,corner){
+ const grip=button(frame,'',t('Resize with drag or arrow keys. Double-click to reset.'),null,'resize '+corner);
+ const sx=corner.endsWith('w')?-1:1,sy=corner.startsWith('n')?-1:1;
  let start;
  function resizeTo(width,height){
+  const right=parseFloat(el.style.left)+el.offsetWidth;
+  const bottom=parseFloat(el.style.top)+el.offsetHeight;
   if(width==null){delete node.width;delete node.height}
   else{
    node.width=Math.max(100,Math.round(width));
    node.height=Math.max(40,Math.round(height));
   }
   applySize(el,node);
+  // Anchor the opposite corner using the actual size after text wrapping.
+  if(sx<0)el.style.left=right-el.offsetWidth+'px';
+  if(sy<0)el.style.top=bottom-el.offsetHeight+'px';
   layout(true,true);
  }
  function finish(){
@@ -193,7 +202,7 @@ function resizeControl(el,node){
    remember(past);future.length=0;start.active=true;
    el.classList.add('moving');
   }
-  resizeTo(start.w+dx/scale,start.h+dy/scale);
+  resizeTo(start.w+sx*dx/scale,start.h+sy*dy/scale);
  };
  grip.onlostpointercapture=()=>{
   if(start?.active){el.classList.remove('moving');finish()}
@@ -209,7 +218,7 @@ function resizeControl(el,node){
   e.preventDefault();
   if(!e.repeat){remember(past);future.length=0}
   const step=e.shiftKey?32:8;
-  resizeTo(el.offsetWidth+delta[0]*step,el.offsetHeight+delta[1]*step);
+  resizeTo(el.offsetWidth+sx*delta[0]*step,el.offsetHeight+sy*delta[1]*step);
   finish();
  };
 }
@@ -645,7 +654,9 @@ $('#batchForm').onsubmit=e=>{
  }
  batch.close();clearSelection();persist();render();
 };
-$('#language').onclick=()=>{
+$('#language').onclick=event=>{
+ const option=event.target.closest('button');
+ if(!option||option.lang===document.documentElement.lang)return;
  const status=$('#status');
  const saved=status.textContent===t('Saved locally');
  de=!de;translateUI();

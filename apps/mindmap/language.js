@@ -63,8 +63,9 @@ function translateUI(){
  document.documentElement.lang=de?'de':'en';
  for(const translate of translations)translate();
  const toggle=document.querySelector('#language');
- toggle.textContent=de?'EN':'DE';
- toggle.lang=de?'en':'de';
- toggle.title=de?'English':'Deutsch';
+ toggle.setAttribute('aria-label',de?'Sprache':'Language');
+ for(const option of toggle.querySelectorAll('button')){
+  option.setAttribute('aria-pressed',String(option.lang===document.documentElement.lang));
+ }
 }
 translateUI();
