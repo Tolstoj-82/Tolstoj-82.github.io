@@ -221,7 +221,7 @@ function resizeCorner(frame,el,node,corner){
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(!delta)return;
   e.preventDefault();
-  if(!e.repeat){remember(past);future.length=0}
+  if(!e.repeat){remember(past,true);future.length=0}
   const step=e.shiftKey?32:8;
   resizeTo(el.offsetWidth+sx*delta[0]*step,el.offsetHeight+sy*delta[1]*step);
   finish();
@@ -446,7 +446,7 @@ function controls(el,node,parent){
   return e.ctrlKey||(e.pointerType==='touch'&&$('#touchBranch').getAttribute('aria-pressed')==='true');
  }
  function targetAt(e){
-  if(movingBranch(e))return null;
+  if(selecting||movingBranch(e))return null;
   const at=(x,y)=>document.elementsFromPoint(x,y).find(other=>
    other!==el&&other.classList.contains('node')&&
    (!node.frame||other.mapNode.frame!==node.frame));
@@ -454,34 +454,41 @@ function controls(el,node,parent){
   return at(e.clientX,e.clientY)||at(e.clientX+origin.centerX,e.clientY+origin.centerY);
  }
  function restorePositions(){
-  for(const [item,dx,dy] of origin.offsets){item.dx=dx;item.dy=dy}
-  layout();
+  origin.translate(0,0,false);
  }
- function move(x,y,withBranch){
-  if(snap.checked){
-   // Offsets are relative to the branch layout, but the grid belongs to the map.
-   const grid=Number(spacing.value);
-   const baseX=parseFloat(el.style.left)+el.offsetWidth/2-(node.dx||0);
-   const baseY=parseFloat(el.style.top)+el.offsetHeight/2-(node.dy||0);
-   x=Math.round((baseX+x)/grid)*grid-baseX;
-   y=Math.round((baseY+y)/grid)*grid-baseY;
+ function movement(){
+  const members=selected.has(node)?new Set(selected):new Set([node]);
+  const branch=new Set();
+  // Nodes are measured parent first. Only edges crossing the selection
+  // boundary need an offset, even when both ancestors and children move.
+  const offsets=[];
+  for(const [item,box] of nodeElements){
+   const parent=box.parentNodeData;
+   const self=members.has(item),inBranch=self||branch.has(parent);
+   if(inBranch)branch.add(item);
+   const single=Number(self)-Number(members.has(parent));
+   const tree=Number(inBranch)-Number(branch.has(parent));
+   if(single||tree)offsets.push({item,x:item.dx,y:item.dy,single,tree});
   }
-  // Child offsets are relative to their parent. Compensating one level
-  // keeps every descendant fixed, including after snapping.
-  if(!withBranch){
-   const dx=x-(node.dx||0),dy=y-(node.dy||0);
-   for(const child of node.children){
-    child.dx=(child.dx||0)-dx;
-    child.dy=(child.dy||0)-dy;
+  const cx=parseFloat(el.style.left)+el.offsetWidth/2;
+  const cy=parseFloat(el.style.top)+el.offsetHeight/2;
+  return (x,y,withBranch)=>{
+   if(snap.checked&&(x||y)){
+    const grid=Number(spacing.value);
+    x=Math.round((cx+x)/grid)*grid-cx;
+    y=Math.round((cy+y)/grid)*grid-cy;
    }
-  }
-  node.dx=x;node.dy=y;
-  layout();
+   for(const offset of offsets){
+    const {item,single,tree}=offset,sign=withBranch?tree:single;
+    item.dx=sign&&x?(offset.x||0)+sign*x:offset.x;
+    item.dy=sign&&y?(offset.y||0)+sign*y:offset.y;
+   }
+   layout();
+  };
  }
  function beginMove(x,y){
   const rect=el.getBoundingClientRect();
-  origin={x,y,dx:node.dx||0,dy:node.dy||0,
-   centerX:rect.left+rect.width/2-x,centerY:rect.top+rect.height/2-y};
+  origin={x,y,centerX:rect.left+rect.width/2-x,centerY:rect.top+rect.height/2-y};
  }
  function updateMove(e){
   const x=e.clientX-origin.x,y=e.clientY-origin.y;
@@ -489,14 +496,14 @@ function controls(el,node,parent){
    if(Math.hypot(x,y)<3)return;
    origin.before=JSON.stringify(map);
    origin.moved=true;
-   origin.offsets=[node,...node.children].map(n=>[n,n.dx,n.dy]);
+   origin.translate=movement();
    el.classList.add('moving');
   }
   const target=targetAt(e);
   if(target){
    if(!groupTarget)restorePositions();
   }else{
-   move(origin.dx+x/scale,origin.dy+y/scale,movingBranch(e));
+   origin.translate(x/scale,y/scale,movingBranch(e));
   }
   showGroupTarget(target);
  }
@@ -534,7 +541,7 @@ function controls(el,node,parent){
  el.onpointerdown=e=>{
   if(e.button!==0||!e.isPrimary)return;
   dragged=false;
-  if(e.pointerType==='touch'||selecting||picking||
+  if(e.pointerType==='touch'||(selecting&&!selected.has(node))||picking||
     (e.target!==el&&!e.target.matches('button.name')))return;
   moveSource=e.target;
   moveSource.setPointerCapture(e.pointerId);
@@ -563,7 +570,7 @@ function controls(el,node,parent){
   e.preventDefault();
   if(!e.repeat){remember(past);future.length=0}
   const step=(snap.checked?Number(spacing.value):8)*(e.shiftKey?5:1);
-  move((node.dx||0)+delta[0]*step,(node.dy||0)+delta[1]*step,e.ctrlKey);
+  movement()(delta[0]*step,delta[1]*step,e.ctrlKey);
   persist();$('#undo').disabled=false;$('#redo').disabled=true;
  };
 }
@@ -695,7 +702,7 @@ let layout;
 function render(pinPositions=false){
  clearTouchNode();
  closeActions();
- // Changing a parent can change every branch's automatic spacing.
+ // Removing or reparenting a node can change every branch's automatic spacing.
  // Rebase all offsets against the previous canvas coordinates.
  const previous=pinPositions?new Map(nodeElements):null;
  nodeElements.clear();
@@ -1062,7 +1069,8 @@ board.addEventListener('pointerdown',e=>{
  }
  board.classList.add('touch');
  if(e.target.closest('button:not(.name,.frame-label),input,textarea')||fingers.size>=2)return;
- const box=(!selecting&&!picking)&&(e.target.closest('.node')||e.target.childBox);
+ const hit=e.target.closest('.node')||e.target.childBox;
+ const box=!picking&&(!selecting||selected.has(hit?.mapNode))&&hit;
  const frameId=!selecting&&!picking&&e.target.frameId;
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,box,branch:!!e.target.childBox,frameId});
  if(fingers.size===2){
@@ -1095,7 +1103,7 @@ board.addEventListener('pointermove',e=>{
   }
   if(point.box){
    point.previous=touchNode&&{el:touchNode.el,branch:$('#touchBranch').getAttribute('aria-pressed')==='true'};
-   activateTouch(point.box,point.branch,{clientX:point.x,clientY:point.y});
+   if(!selecting)activateTouch(point.box,point.branch,{clientX:point.x,clientY:point.y});
    point.move=point.box.touchMove;
    point.move.beginMove(point.x,point.y);
    point.move.updateMove(e);
@@ -1246,7 +1254,7 @@ $('form').onsubmit=e=>{
  const name=idea.value.trim(),index=Number(group.value);
  if(!idea.disabled&&!name){idea.focus();return}
  if(groupName.matches(':enabled')&&!groupName.value.trim()){groupName.focus();return}
- remember(past);future.length=0;
+ remember(past,mode==='delete');future.length=0;
  if(mode==='delete') parent.children.splice(parent.children.indexOf(node),1);
  else if(mode==='fresh')map=blank(name);
  else {
@@ -1254,8 +1262,8 @@ $('form').onsubmit=e=>{
   if(mode==='edit')Object.assign(node,{group:index,skip:$('#skip').checked,highlight:$('#highlight').checked});
   if(mode==='add')node.children.push({name,group:index,children:[]});
  }
- dialog.close();persist();render();
- if(mode!=='style'&&mode!=='edit')fit();
+ dialog.close();render(mode==='delete');persist();
+ if(mode==='add'||mode==='fresh')fit();
 };
 // Keep the browser's line breaks when converting wrapped labels to SVG text.
 function labelRows(label){

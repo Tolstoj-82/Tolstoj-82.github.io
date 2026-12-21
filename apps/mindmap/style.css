@@ -156,6 +156,8 @@ fieldset{border:1px solid #dedfe9;border-radius:13px;padding:12px}
 #clear{font:22px/1 system-ui;padding:8px}
 .node.selected{outline:3px solid #5745cb;outline-offset:4px}
 .selecting .node button.name{cursor:pointer}
+.selecting .node.selected button.name{cursor:grab}
+.selecting .node.selected.moving button.name{cursor:grabbing}
 .selecting .node-actions,.selecting .resize-frame,.selecting .reparent{display:none}
 #selection{max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;width:max-content}
 #frameNodes,#unframe{background:#eeedf8;color:#4837b0}
