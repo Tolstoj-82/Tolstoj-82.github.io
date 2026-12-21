@@ -50,21 +50,34 @@ main:has(.reparent.dragging) .reparent{pointer-events:none}
 .node.drop-target{outline:4px solid #008565;outline-offset:4px}
 .node.group-target{z-index:3;outline:4px solid #5745cb;outline-offset:3px}
 .node.group-target::before{content:attr(data-action);position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);background:#5745cb;color:white;padding:5px 14px;border-radius:8px;font-size:16px;font-weight:600;pointer-events:none}
-.node.group-target :is(.handle,.resize-frame,.node-actions){visibility:hidden}
+.node.group-target :is(.resize-frame,.node-actions){visibility:hidden}
 .node.drop-invalid{outline:3px dashed #bc324a;outline-offset:4px}
 .parent-guide{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 .parent-guide.can-drop line{stroke:#008565}
 .parent-guide.can-drop circle{fill:#008565;stroke:white;filter:drop-shadow(0 0 4px #008565)}
 .node.root{width:218px;border-radius:22px}
-.name{white-space:normal;overflow-wrap:anywhere;width:100%;padding:16px 21px;font-size:18px;border-radius:inherit}
+.name{white-space:pre-wrap;text-align:center;line-height:1.25;overflow-wrap:anywhere;width:100%;padding:16px 21px;font-size:18px;border-radius:inherit}
 .root .name{padding:24px 20px;font-size:22px;font-weight:650}
 .name:hover{background:#8281aa19}
-.node button.name{cursor:text}
-textarea.name{display:block;resize:none;overflow:hidden;text-align:center;background:transparent;color:inherit;font-family:inherit;font-weight:550;border:0;outline:2px solid #5745cb;user-select:text;touch-action:auto}
-.node:has(textarea) .slash{display:none}
-.excluded textarea.name{color:#333}
+.node,.node button.name{cursor:grab}
+.node.moving,.node.moving button.name{cursor:grabbing}
+.title-input{display:block;min-width:0;margin:0;resize:none;overflow:hidden;background:transparent;color:inherit;font-family:inherit;font-weight:550;border:0;outline:none;user-select:text;touch-action:auto;cursor:text}
+.node:has(.title-input){outline:2px solid #5745cb;outline-offset:2px}
+.node:has(.title-input) .slash{display:none}
 .slash{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none}
 .export{position:relative}
+#formats{max-height:70dvh;overflow:auto}
+#openJson{border-top:1px solid #dedfe9}
+#savedMaps,#savePrompt{width:min(460px,94vw)}
+#savePrompt .actions{flex-wrap:wrap}
+#savedMaps p,#savePrompt p{line-height:1.45;color:#565c72}
+#savePrompt #saveError{color:#bc324a}
+#localList{max-height:50dvh;overflow:auto}
+#localList>div{display:flex;align-items:center;border-top:1px solid #dedfe9;padding:5px 0}
+#currentTitle,#localList button:first-child{white-space:normal;overflow-wrap:anywhere}
+#localList button:first-child{flex:1;min-width:0;text-align:left}
+#localList small{display:block;font-weight:400;margin-top:3px}
+#localList button:last-child{color:#bc324a}
 #formats{position:absolute;top:100%;right:0;z-index:3;background:white;border:1px solid #dedfe9;box-shadow:0 6px 20px #20224420;padding:5px;border-radius:12px}
 #formats button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px}
 #formats svg{width:19px;height:19px;fill:none;stroke:#5745cb;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -80,15 +93,14 @@ textarea.name{display:block;resize:none;overflow:hidden;text-align:center;backgr
 .node.highlighted{box-shadow:0 0 0 3px #efa900,0 4px 7px #2830630b}
 .node-actions button:hover,.node-actions .more[aria-expanded=true]{background:#5745cb;color:white}
 .node-actions .remove:hover,.danger,.danger:hover{background:#bc324a;color:white}
-.node .handle{display:grid;place-items:center;position:absolute;top:-11px;left:50%;transform:translateX(-50%);width:38px;height:20px;background:white;color:#63697e;border:1px solid #d5d9e7;cursor:grab;padding:0;touch-action:none}
-.node .handle:hover,.node .handle:active{color:#5745cb;border-color:currentColor}
-.node .handle:active{cursor:grabbing}
 @media(hover:hover){
+ .node:hover .resize-frame{z-index:1}
  .frame-close:not(.over-frame,:hover,:focus-visible){opacity:0}
- .node:not(:hover,:has(:focus-visible),.moving) :is(.more[aria-expanded=false],.handle){opacity:0}
- .node:not(:hover,:has(:focus-visible),.moving) .resize-frame{
+ .node:not(:hover,:has(:focus-visible),.moving) .more[aria-expanded=false]{opacity:0}
+ .node:not(:hover,:has(:focus-visible),.moving,.touch-active) .resize-frame{
   opacity:0;
-  transition:opacity 100ms ease 450ms;
+  visibility:hidden;
+  transition:opacity 100ms ease 450ms,visibility 0s 550ms;
  }
  .reparent:not(:hover,:focus-visible,.visible,.from-node,.dragging){opacity:0;pointer-events:none}
 }
@@ -105,7 +117,8 @@ i{width:15px;height:15px;border-radius:5px;border:2px solid}
 dialog{border:none;border-radius:22px;color:inherit;padding:26px;width:min(410px,94vw);box-shadow:0 20px 70px #17163730}
 dialog::backdrop{background:#1b203955}
 h2{margin:0 0 20px;font-size:23px}
-input:not([type=checkbox]),select{display:block;background:white;width:100%;margin-top:5px;padding:9px;border:1px solid #cdd0df;border-radius:9px}
+dialog textarea{font:inherit;color:inherit;resize:vertical}
+input:not([type=checkbox]),select,dialog textarea{display:block;background:white;width:100%;margin-top:5px;padding:9px;border:1px solid #cdd0df;border-radius:9px}
 input[type=color]{height:42px;padding:3px}
 input[type=checkbox]{accent-color:#5745cb;width:18px;height:18px}
 .line{margin:16px 0;font-size:15px}
@@ -137,43 +150,19 @@ fieldset{border:1px solid #dedfe9;border-radius:13px;padding:12px}
 #tip{position:fixed;transform:translateY(-50%);z-index:10;pointer-events:none;background:black;color:white;border-radius:7px;padding:7px 11px;font-size:14px;white-space:nowrap}
 #tip::before{content:"";position:absolute;top:50%;left:-6px;transform:translateY(-50%);border:6px solid transparent;border-left:0;border-right-color:black}
 #tip.flip::before{left:100%;transform:translateY(-50%) rotate(180deg)}
-#language{--pad:3px;--slot:56px;position:relative;display:flex;flex:none;align-items:center;padding:var(--pad);background:#f3f3f3;border-radius:24px;justify-self:start;box-shadow:inset 0 0 0 1px #dedede}
-#language .language-thumb{position:absolute;inset:var(--pad) auto var(--pad) var(--pad);width:var(--slot);border-radius:20px;background:#d5d5d5;box-shadow:inset 0 0 0 1px #b5b5b5,0 1px 3px #0003;pointer-events:none;transition:transform .46s ease-in-out}
-html[lang=de] .language-thumb{transform:translateX(100%)}
-#language .language-thumb{z-index:1;display:grid;place-items:center;padding-left:22px;box-sizing:border-box;font:550 14px Outfit,system-ui,sans-serif;color:#222}
-#language .language-thumb::after{content:"EN"}
-html[lang=de] #language .language-thumb::after{content:"DE"}
 @media(min-width:571px){#language{order:1;margin-left:auto}}
-#language button{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;border-radius:20px;width:var(--slot);padding:8px 0;color:#555;background:transparent;font-size:14px}
-#language button[aria-pressed=true]{cursor:default}
-@media(hover:hover){
- #language{transition:background-color .16s ease}
- #language:hover{background-color:#e7e7e7}
-}
-#language img{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:17px;height:12px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px #fff}
-html[lang=de] #language img:first-child,html[lang=en] #language img:last-child{display:none}
-@media(prefers-reduced-motion:reduce){
- #language .language-thumb{transition-duration:.25s}
- #language{transition:none}
-}
-@media(max-width:720px){
- #language{--pad:2px;--slot:39px}
- #language button{padding:9px 0;font-size:12px;gap:3px}
- #language .language-thumb{padding-left:17px;font-size:12px}
- #language img{left:3px;width:14px;height:10px}
-}
 #selectMode[aria-pressed=true]{color:white;background:#5745cb}
 #selection{position:fixed;left:50%;top:86px;transform:translateX(-50%);z-index:3;gap:6px;padding-left:14px;white-space:nowrap}
 #clear{font:22px/1 system-ui;padding:8px}
 .node.selected{outline:3px solid #5745cb;outline-offset:4px}
 .selecting .node button.name{cursor:pointer}
-.selecting .node-actions,.selecting .handle,.selecting .resize-frame,.selecting .reparent{display:none}
+.selecting .node-actions,.selecting .resize-frame,.selecting .reparent{display:none}
 #selection{max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;width:max-content}
 #frameNodes,#unframe{background:#eeedf8;color:#4837b0}
 #frameNodes:hover,#unframe:hover{background:#ded9ff}
 #batch label{display:block;margin-bottom:14px}
 #titles{max-height:32vh;overflow:auto;padding:3px}
-#titles input{margin:4px 0}
+#titles textarea{margin:4px 0}
 @media(max-width:1000px){#status{display:none}header{padding-inline:10px;gap:4px}header button{padding-inline:9px}}
 @media(max-width:820px){h1{display:none}header a{margin-right:auto}}
 @media(max-width:720px){#selection{top:68px;font-size:14px}}
@@ -216,27 +205,26 @@ footer:has(#touchTools:not([hidden]),#frameTools:not([hidden])){justify-content:
 #touchMenu button{display:block;width:100%;text-align:left;min-height:44px}
 #touchTitle{overflow-wrap:anywhere}
 #touchMenu #closeTouchMenu{background:#eeedf8;text-align:center;margin-top:8px}
-.touch .node-actions,.touch .reparent,.touch .node:not(.touch-active) :is(.resize-frame,.handle),.touch .frame-close{display:none}
+.touch .node-actions,.touch .reparent,.touch .node:not(.touch-active) .resize-frame,.touch .frame-close{display:none}
 .touch .node button{-webkit-tap-highlight-color:transparent}
 .touch .node.touch-active{outline:3px solid #5745cb;outline-offset:3px;z-index:2}
 .touch #links .touch-link{stroke:#5745cb;stroke-width:5}
 .touch .connector-hit{vector-effect:non-scaling-stroke;stroke-width:22}
 .touch .node.touch-active button.name{cursor:grab}
 .touch .node.touch-active.moving button.name{cursor:grabbing}
-.touch.overview .node.touch-active :is(.handle,.resize-frame){display:none}
+.touch.overview .node.touch-active .resize-frame{display:none}
 .touch.overview .node.touch-active{outline-width:6px}
 @media(pointer:coarse){
  .connector-hit{vector-effect:non-scaling-stroke;stroke-width:22}
 }
-.touch .touch-active .handle{opacity:1;width:56px;height:32px;top:-23px;border-radius:20px}
 .touch .node.touch-active .resize-frame{opacity:1}
 .touch .touch-active .resize{width:15px;height:15px}
 .touch .touch-active .resize::before{inset:-12px}
-.touch.picking .node :is(.resize-frame,.handle){display:none}
+.touch.picking .node .resize-frame{display:none}
 .touch.picking .eligible{outline:4px solid #008565;outline-offset:4px}
 .touch.picking .node:not(.eligible){opacity:.55}
 @media(hover:none),(pointer:coarse){
- main:not(.touch) :is(.node-actions,.handle,.resize-frame,.reparent,.frame-close){display:none}
+ main:not(.touch) :is(.node-actions,.resize-frame,.reparent,.frame-close){display:none}
  .node button.name{cursor:pointer}
  button{touch-action:manipulation}
  dialog{max-height:90dvh;padding:18px}

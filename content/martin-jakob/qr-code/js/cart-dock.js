@@ -11,7 +11,7 @@
     stage.append(pane);
     const cog=document.createElement('button');cog.type='button';cog.className='cart-view-toggle cart-qr-cog';
     cog.setAttribute('aria-controls',pane.id);
-    cog.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 2-.5 3-2 .9L5 4.5 2.5 9l2.5 1.5v3L2.5 15 5 19.5l2.5-1.4 2 .9.5 3h4l.5-3 2-.9 2.5 1.4 2.5-4.5-2.5-1.5v-3L21.5 9 19 4.5l-2.5 1.4-2-.9L14 2Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    cog.append(document.querySelector('#toolsMenuButton svg').cloneNode(true));
     preview.append(cog);
     const close=document.createElement('button');close.type='button';close.className='modal-close cart-qr-close';
     close.textContent='×';pane.append(close);

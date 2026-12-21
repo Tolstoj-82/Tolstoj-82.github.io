@@ -23,7 +23,20 @@
     toggle.addEventListener("click", () => expand(panel.inert));
     expand(false);
     update();
-    return { panel, toggle, expand, update };
+    function setOptions(valuesByGroup) {
+      groups.forEach((group, i) => {
+        const sets = valuesByGroup[i];
+        for (const button of group.querySelectorAll("button")) {
+          const count = sets.filter(set => set.has(button.textContent)).length;
+          button.hidden = !count || count === sets.length;
+        }
+        group.hidden = !group.querySelector("button:not([hidden])");
+      });
+      const empty = groups.every(group => group.hidden);
+      toggle.hidden = row.querySelector(".game-filter-reset:not(.filter-toggle)").hidden = empty;
+      if (empty) expand(false);
+    }
+    return { panel, toggle, expand, update, setOptions };
   };
 
   window.createDirectoryPills = (title, values, active, onChange, contributors = false) => {
@@ -158,6 +171,7 @@
     divider.className = "directory-divider";
     divider.setAttribute("aria-hidden", "true");
     const filters = window.createFilterDisclosure(searchRow, [filter, people], "rom-filter-options");
+    filters.setOptions(["labels", "contributors"].map(key => entries.map(entry => new Set(entry[key]))));
     controls.append(searchRow, filters.panel, resultCount, divider);
     gamesPanel.append(controls);
 

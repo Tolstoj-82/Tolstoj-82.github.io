@@ -963,7 +963,13 @@ document.addEventListener("DOMContentLoaded", () => {
       search.addEventListener("input", filterItems);
 
       if (panel.id === "projects-panel") {
+        function updateOptions() {
+          const sets = items.filter(item => (item.dataset.category || "tetris") === panel.dataset.category)
+            .map(item => toolLabels.get(item));
+          toolFilters.setOptions(toolGroups.map(() => sets));
+        }
         panel.dataset.category = "tetris";
+        updateOptions();
         toolsTrigger.addEventListener("click", () => {
           if (menuContainer.contains(categories)) expandToolCategories(categories.inert);
         });
@@ -985,7 +991,7 @@ document.addEventListener("DOMContentLoaded", () => {
             choices.forEach(button => button.setAttribute("aria-pressed", String(button === choice)));
             controls.querySelector(".directory-abbreviation-note").hidden = choice.value !== "tetris";
             toolFilters.expand(false);
-            toolFilters.toggle.hidden = choice.value !== "tetris";
+            updateOptions();
             resetTools();
             setMenuOpen(false);
             panel.focus({ preventScroll: true });
@@ -1002,6 +1008,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const marker = document.createComment('Header tab location');
     tabList.before(marker);
     const updateTabLocation = () => {
+      document.documentElement.style.setProperty("--directory-top", siteHeader.offsetHeight + "px");
       // Measure an invisible copy in its desktop context even while tabs are in the menu.
       const measure = tabList.cloneNode(true);
       measure.querySelector('#tool-categories')?.remove();

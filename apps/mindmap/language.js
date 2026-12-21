@@ -1,5 +1,13 @@
 'use strict';
 const german={
+ 'Save a copy':'Kopie speichern','Saved maps':'Gespeicherte Mindmaps','Save a copy?':'Kopie speichern?',
+ "Don't save":'Nicht speichern','Save this map in your browser before replacing it?':'Diese Mindmap vor dem Ersetzen im Browser speichern?',
+ 'Copies are stored only in this browser. Export a file before clearing site data.':'Kopien bleiben nur in diesem Browser. Exportiere eine Datei, bevor du die Websitedaten löschst.',
+ 'No saved maps yet.':'Noch keine gespeicherten Mindmaps.',
+ 'Could not save a copy. Export the map as a file first.':'Kopie konnte nicht gespeichert werden. Exportiere die Mindmap zuerst als Datei.',
+ 'Could not access saved maps.':'Kein Zugriff auf gespeicherte Mindmaps.',
+ 'Delete copy':'Kopie löschen','Delete this saved copy?':'Diese gespeicherte Kopie löschen?',
+ 'Copy saved':'Kopie gespeichert',
  Label:'Beschriften','Edit nodes':'Bearbeiten','Select group':'Gruppe auswählen',
  'Group label':'Gruppenbeschriftung','+ Label':'+ Beschriften',
  'Leave blank to remove the label.':'Zum Entfernen der Beschriftung das Feld leer lassen.',

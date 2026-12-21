@@ -1269,13 +1269,7 @@ body {
   display: none;
 }
 
-.settingsAccordion summary::before {
-  content: "";
-  width: 18px;
-  height: 2px;
-  background: currentColor;
-  border-radius: 999px;
-  box-shadow: 0 -5px 0 currentColor, 0 5px 0 currentColor;
+.settingsAccordion summary svg {
   transform: scale(0.82);
   opacity: 0.52;
   transition:
@@ -1283,9 +1277,9 @@ body {
     opacity 0.14s ease;
 }
 
-.settingsAccordion summary:hover::before,
-.settingsAccordion summary:focus-visible::before,
-.settingsAccordion[open] summary::before {
+.settingsAccordion summary:hover svg,
+.settingsAccordion summary:focus-visible svg,
+.settingsAccordion[open] summary svg {
   opacity: 1;
   transform: scale(1);
 }
@@ -1294,7 +1288,7 @@ body {
   margin-bottom: 0;
 }
 
-.settingsAccordion[open] summary::before {
+.settingsAccordion[open] summary svg {
   transform: scale(1);
 }
 
@@ -1885,6 +1879,8 @@ body {
   min-width: 0;
   width: 100%;
 }
+
+.middleGameSettingsButton svg { vertical-align: middle; }
 
 .middleGameSettingsButton {
   width: var(--control-height);

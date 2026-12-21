@@ -77,3 +77,15 @@ textarea{width:100%;height:145px;margin-top:10px;resize:vertical;display:block}
 details{margin-top:14px;font-size:14px}
 pre{background:#f8f9fd;padding:8px}
 @media(max-width:900px){.workspace{grid-template-columns:1fr}#grid{height:43vh}aside{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))}header{padding:12px;gap:6px}.brand{margin-right:auto}.subtitle{display:none}header button{padding:9px}}
+
+[hidden]{display:none!important}
+nav.buttons{margin:0 0 16px;width:min(330px,100%)}
+.buttons button[aria-pressed=true]{color:#4534ad;border-color:#9388dd;background:#eeebff}
+#effects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px}
+#effects section{min-width:0}
+#effects .fields{margin:16px 0}
+#fx-source{height:45vh;font:14px/1.5 monospace;background:#f8f9fd}
+#sound-search{border-radius:8px;padding:8px 11px;border:1px solid #dedfe9}
+#instrument #sound-list{max-height:124px;overflow:auto;margin-top:8px}
+#sound-list button{padding:6px;white-space:normal;overflow-wrap:anywhere}
+#instrument .buttons:last-child{position:sticky;bottom:0;background:white;padding:8px 0}

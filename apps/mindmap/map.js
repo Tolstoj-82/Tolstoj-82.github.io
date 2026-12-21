@@ -84,10 +84,16 @@ function vector(tag,attrs){
  for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
  return el;
 }
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.matches('dialog textarea')){
+  e.preventDefault();
+  e.target.form.requestSubmit();
+ }
+});
 function editTitle(label,node){
  const field=document.createElement('textarea');
- field.className='name';
  field.rows=1;
+ field.className='name title-input';
  field.maxLength=80;
  field.value=node.name;
  field.setAttribute('aria-label',t('Node title'));
@@ -96,10 +102,10 @@ function editTitle(label,node){
  field.oninput=()=>{
   field.style.height='auto';
   field.style.height=field.scrollHeight+'px';
-  layout(true);
+  layout(true,true);
  };
  field.onkeydown=e=>{
-  if(e.isComposing)return;
+  if(e.isComposing||(e.key==='Enter'&&e.shiftKey))return;
   if(e.key==='Escape'||e.key==='Enter'){
    e.preventDefault();
    if(e.key==='Escape')field.value=node.name;
@@ -108,7 +114,7 @@ function editTitle(label,node){
   }
  };
  field.onblur=()=>{
-  const name=field.value.replace(/[\r\n]+/g,' ').trim();
+  const name=field.value.trim();
   if(name&&name!==node.name){
    remember(past);future.length=0;
    label.textContent=node.name=name;
@@ -116,7 +122,7 @@ function editTitle(label,node){
    persist();$('#undo').disabled=false;$('#redo').disabled=true;
   }
   field.remove();label.hidden=false;
-  layout(true);
+  layout(true,true);
  };
  field.oninput();
  field.focus({preventScroll:true});
@@ -126,8 +132,7 @@ function describeNode(el,name){
  for(const [selector,title] of [
   ['.more',t('Actions for')+' '+name],
   ['button.name',t('Edit')+' '+name],['.node-settings',t('Settings for')+' '+name],
-  ['.add-child',t('Add to')+' '+name],['.remove',t('Remove')+' '+name],
-  ['.handle',t('Move')+' '+name+'. '+t('Drag or use arrow keys. Hold Ctrl to move the whole branch.')]
+  ['.add-child',t('Add to')+' '+name],['.remove',t('Remove')+' '+name]
  ]){
   const btn=el.querySelector(selector);
   if(btn){if(!btn.closest('.choices'))btn.title=title;btn.setAttribute('aria-label',title)}
@@ -400,9 +405,9 @@ function controls(el,node,parent){
  mark.append(vector('rect',{x:2,y:4,width:16,height:12,rx:3}),vector('path',{d:'M2 3L18 17'}));
  strike.append(mark);
  const settings=button(choices,'','',()=>editor('edit',node,node.group),'control node-settings');
- const sliders=$('#settings svg').cloneNode(true);
- sliders.setAttribute('width',15);sliders.setAttribute('height',15);
- settings.append(sliders);
+ const cog=$('#settings svg').cloneNode(true);
+ cog.setAttribute('width',15);cog.setAttribute('height',15);
+ settings.append(cog);
  const plus=button(choices,'','',()=>editor('add',node,defaultGroup(node)),'control add-child');
  const icon=vector('svg',{width:14,height:14,viewBox:'0 0 16 16','aria-hidden':true});
  icon.append(vector('path',{d:'M2 8H14M8 2V14',stroke:'currentColor','stroke-width':2,'stroke-linecap':'round'}));
@@ -417,7 +422,6 @@ function controls(el,node,parent){
   cross.style.transform='rotate(45deg)';
   button(choices,'','',()=>remove(node,parent),'control remove').append(cross);
  }
- const handle=button(el,'','',null,'handle');
  choices.prepend(plus);
  for(const [selector,text] of [['.add-child','Add idea'],['.star',node.highlight?'Remove highlight':'Highlight branch'],['.strike',node.skip?'Remove strikethrough':'Strikethrough'],['.node-settings','Node settings'],['.ungroup','Ungroup'],['.remove','Remove']]){
   const btn=choices.querySelector(selector);
@@ -428,9 +432,6 @@ function controls(el,node,parent){
   btn.onfocus=()=>{if(btn.matches(':focus-visible'))showTip(btn)};
   btn.onpointerleave=btn.onblur=()=>tip.hidden=true;
  }
- const grip=vector('svg',{width:22,height:10,'aria-hidden':true});
- for(const cx of [2,8,14,20])for(const cy of [2,8])grip.append(vector('circle',{cx,cy,r:1.55,fill:'currentColor'}));
- handle.append(grip);
  let origin,groupTarget;
  function showGroupTarget(target){
   if(target===groupTarget)return;
@@ -449,8 +450,7 @@ function controls(el,node,parent){
   const at=(x,y)=>document.elementsFromPoint(x,y).find(other=>
    other!==el&&other.classList.contains('node')&&
    (!node.frame||other.mapNode.frame!==node.frame));
-  // The handle sits above the box. Accept either the pointer or the
-  // dragged box's center, even while previewing its original position.
+  // Accept the pointer or the dragged box's center during grouping.
   return at(e.clientX,e.clientY)||at(e.clientX+origin.centerX,e.clientY+origin.centerY);
  }
  function restorePositions(){
@@ -529,18 +529,35 @@ function controls(el,node,parent){
   showGroupTarget(null);
   el.classList.remove('moving');
  }
- handle.onpointerdown=e=>{
+ // Touch on the node body is handled by the board's pinch and drag gestures.
+ let moveSource=null,dragged=false;
+ el.onpointerdown=e=>{
   if(e.button!==0||!e.isPrimary)return;
-  handle.setPointerCapture(e.pointerId);
+  dragged=false;
+  if(e.pointerType==='touch'||selecting||picking||
+    (e.target!==el&&!e.target.matches('button.name')))return;
+  moveSource=e.target;
+  moveSource.setPointerCapture(e.pointerId);
   beginMove(e.clientX,e.clientY);
  };
- handle.onpointermove=e=>{
-  if(origin&&handle.hasPointerCapture(e.pointerId))updateMove(e);
+ el.onpointermove=e=>{
+  if(!origin||!moveSource?.hasPointerCapture(e.pointerId))return;
+  updateMove(e);
+  dragged=origin.moved;
  };
- handle.onpointerup=e=>{if(handle.hasPointerCapture(e.pointerId))drop(e)};
- handle.onlostpointercapture=endMove;
+ el.onpointerup=e=>{if(moveSource?.hasPointerCapture(e.pointerId))drop(e)};
+ el.onlostpointercapture=e=>{
+  if(e.target!==moveSource)return;
+  moveSource=null;
+  endMove();
+ };
+ el.addEventListener('click',e=>{
+  if(dragged&&e.detail&&e.target.matches('button.name'))e.stopPropagation();
+ },true);
  el.touchMove={beginMove,updateMove,drop,endMove,cancelMove};
- handle.onkeydown=e=>{
+ const titleButton=el.querySelector('button.name');
+ titleButton.setAttribute('aria-description',t('Drag or use arrow keys. Hold Ctrl to move the whole branch.'));
+ titleButton.onkeydown=e=>{
   const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
   if(!delta)return;
   e.preventDefault();
@@ -632,8 +649,8 @@ $('#editMany').onclick=()=>{
  $('#batchHighlight').value='';
  $('#titles').replaceChildren();
  for(const node of selected){
-  const input=document.createElement('input');
-  input.value=node.name;input.required=true;input.maxLength=80;input.pattern='.*\\S.*';
+  const input=document.createElement('textarea');
+  input.rows=2;input.value=node.name;input.required=true;input.maxLength=80;
   input.setAttribute('aria-label',t('Node title')+' '+node.name);
   $('#titles').append(input);
  }
@@ -644,6 +661,7 @@ $('#batchForm').onsubmit=e=>{
  e.preventDefault();
  const groupValue=$('#batchGroup').value,skip=$('#batchSkip').value;
  const inputs=$('#titles').children;
+ for(const field of inputs)if(!field.value.trim()){field.focus();return}
  remember(past);future.length=0;
  let i=0;
  for(const node of selected){
@@ -658,7 +676,7 @@ $('#language').onclick=event=>{
  const option=event.target.closest('button');
  if(!option||option.lang===document.documentElement.lang)return;
  const status=$('#status');
- const saved=status.textContent===t('Saved locally');
+ const saved=['Saved locally','Copy saved','Session only'].find(key=>status.textContent===t(key));
  de=!de;translateUI();
  if(isExample){
   const example=sample();
@@ -669,7 +687,7 @@ $('#language').onclick=event=>{
   }
   translateExample(map.root,example.root);
  }
- if(status.textContent)status.textContent=t(saved?'Saved locally':'Session only');
+ if(saved)status.textContent=t(saved);
  try{localStorage.setItem('mindmapper.language',document.documentElement.lang)}catch{}
  render();
 };
@@ -1043,7 +1061,7 @@ board.addEventListener('pointerdown',e=>{
   return;
  }
  board.classList.add('touch');
- if(e.target.closest('button:not(.name,.frame-label),textarea')||fingers.size>=2)return;
+ if(e.target.closest('button:not(.name,.frame-label),input,textarea')||fingers.size>=2)return;
  const box=(!selecting&&!picking)&&(e.target.closest('.node')||e.target.childBox);
  const frameId=!selecting&&!picking&&e.target.frameId;
  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,box,branch:!!e.target.childBox,frameId});
@@ -1193,7 +1211,7 @@ function editor(mode,node,index){
  $('#heading').textContent=t({edit:'Node settings',add:'Add idea',style:'Group style',fresh:'New map',delete:'Remove idea?'}[mode]);
  $('#save').textContent=t({edit:'Save',add:'Add idea',style:'Apply',fresh:'Create map',delete:'Remove'}[mode]);
  $('#save').classList.toggle('danger',deleting);
- $('#message').textContent=fresh?t('This replaces your current map. You can undo this change.'):'';
+ $('#message').textContent='';
  $('#fields').hidden=deleting;
  idea.parentElement.hidden=idea.disabled=style||deleting||editing;
  idea.value=editing?node.name:'';
@@ -1220,7 +1238,7 @@ function remove(node,parent){
  $('#message').textContent=de?'„'+node.name+'“'+(n?' und '+n+' untergeordnete Idee'+(n===1?'':'n'):'')+' entfernen?':'Remove “'+node.name+'”'+(n?' and '+n+' nested idea'+(n===1?'':'s'):'')+'?';
 }
 $('#cancel').onclick=()=>dialog.close();
-$('#fresh').onclick=()=>editor('fresh');
+$('#fresh').onclick=()=>beforeReplace(()=>editor('fresh'));
 $('#add').onclick=()=>editor('add',map.root,defaultGroup(map.root));
 $('form').onsubmit=e=>{
  e.preventDefault();
@@ -1333,6 +1351,91 @@ $('#png').onclick=()=>download('png');
 $('#svg').onclick=()=>download('svg');
 $('#json').onclick=()=>download('json');
 
+// Keep explicit copies independent of the working map's existing autosave key.
+const copyPrefix=key+'.copy.';
+const savePrompt=$('#savePrompt'),savedMaps=$('#savedMaps');
+const saveFailure='Could not save a copy. Export the map as a file first.';
+function copyData(){
+ return JSON.stringify({version:1,...readMap({version:1,...map})});
+}
+function saveCopy(){
+ try{
+  const id=copyPrefix+Date.now()+'.'+Math.random().toString(36).slice(2);
+  localStorage.setItem(id,copyData());
+  $('#status').textContent=t('Copy saved');
+  return true;
+ }catch{
+  return false;
+ }
+}
+function copyKeys(){
+ return Object.keys(localStorage).filter(id=>id.startsWith(copyPrefix)).sort().reverse();
+}
+function beforeReplace(proceed){
+ let saved=false;
+ try{
+  const current=copyData();
+  saved=copyKeys().some(id=>localStorage.getItem(id)===current);
+ }catch{ /* Offer file export if the browser blocks storage. */ }
+ if(saved){proceed();return}
+ $('#currentTitle').textContent=map.root.name;
+ $('#saveError').hidden=true;
+ $('#keepMap').onclick=()=>{
+  if(!saveCopy()){
+   $('#saveError').textContent=t(saveFailure);
+   $('#saveError').hidden=false;
+   return;
+  }
+  savePrompt.close();proceed();
+ };
+ $('#skipSave').onclick=()=>{savePrompt.close();proceed()};
+ savePrompt.showModal();
+}
+$('#cancelSwitch').onclick=()=>savePrompt.close();
+$('#saveLocal').onclick=()=>{
+ menu(false);
+ if(!saveCopy())alert(t(saveFailure));
+ else showCopies();
+};
+function switchMap(next){
+ beforeReplace(()=>{
+  remember(past);future.length=0;
+  clearSelection();map=next;
+  render();fit();persist();
+ });
+}
+function showCopies(){
+ menu(false);
+ const list=$('#localList');
+ list.replaceChildren();
+ try{
+  for(const id of copyKeys()){
+   const entry=document.createElement('div');
+   const date=new Date(Number(id.slice(copyPrefix.length).split('.')[0]));
+   let next;
+   try{next=readMap(JSON.parse(localStorage.getItem(id)))}catch{}
+   const open=button(entry,next?.root.name||t('Could not access saved maps.'), '',()=>{
+    savedMaps.close();switchMap(next);
+   });
+   open.disabled=!next;
+   const stamp=document.createElement('small');
+   stamp.textContent=date.toLocaleString(de?'de-DE':'en-GB');
+   open.append(stamp);
+   open.removeAttribute('aria-label');
+   button(entry,t('Delete copy'),t('Delete copy'),()=>{
+    if(!confirm(t('Delete this saved copy?')+'\n'+open.innerText))return;
+    try{localStorage.removeItem(id);showCopies()}
+    catch{alert(t('Could not access saved maps.'))}
+   });
+   list.append(entry);
+  }
+  if(!list.children.length)list.textContent=t('No saved maps yet.');
+ }catch{list.textContent=t('Could not access saved maps.')}
+ if(!savedMaps.open)savedMaps.showModal();
+}
+$('#openLocal').onclick=showCopies;
+$('#closeLocal').onclick=()=>savedMaps.close();
+
 function readMap(data){
  function check(valid){
   if(!valid)throw new Error('Invalid Mind Mapper file');
@@ -1379,10 +1482,7 @@ jsonFile.onchange=async()=>{
   alert(t('Could not read this map. Choose a JSON file exported by Mind Mapper.'));
   return;
  }
- if(!confirm(de?'Aktuelle Mindmap durch „'+imported.root.name+'“ ersetzen? Du kannst dies rückgängig machen.':'Replace the current map with “'+imported.root.name+'”? You can undo this change.'))return;
- remember(past);future.length=0;
- map=imported;
- render();fit();persist();
+ switchMap(imported);
 };
 render();fit();
 document.fonts.ready.then(()=>{render();fit()});

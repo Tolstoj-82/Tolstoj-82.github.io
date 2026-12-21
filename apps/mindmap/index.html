@@ -4,7 +4,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mind Mapper</title>
 <link rel="icon" href="map.svg">
-<link rel="stylesheet" href="style.css?v=20261221-7">
+<link rel="stylesheet" href="style.css?v=20261221-12">
+<link rel="stylesheet" href="../../assets/styles/language-switch.css">
 <header>
  <a href="index.html" title="Mind Mapper"><img src="map.svg" width="38" alt="Mind Mapper"></a>
  <h1>Mind Mapper</h1>
@@ -19,15 +20,21 @@
  </div>
  <button id="selectMode" aria-pressed="false">Select</button>
  <button id="settings" title="Settings" aria-label="Settings" aria-haspopup="dialog">
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-   <path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
-  </svg>
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 3-.6 2.1-1.5.9-2.1-.5-2.5 4.3 1.5 1.6v1.7l-1.5 1.6 2.5 4.3 2.1-.5 1.5.9.6 2.1h5l.6-2.1 1.5-.9 2.1.5 2.5-4.3-1.5-1.6v-1.7l1.5-1.6-2.5-4.3-2.1.5-1.5-.9L14.5 3Z"/><circle cx="12" cy="12" r="3"/></svg>
  </button>
  <button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
  <button id="redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
  <div class="export">
   <button id="export" aria-expanded="false" aria-controls="formats">File ▾</button>
   <div id="formats" hidden>
+   <button id="saveLocal">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l5 5v13H3V3zM8 3v6h8V3M7 21v-8h10v8"/></svg>
+    Save a copy
+   </button>
+   <button id="openLocal">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l2 3h9v4M3 19l3-7h16l-3 7z"/></svg>
+    Saved maps
+   </button>
    <button id="openJson">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
     Import mind map
@@ -93,7 +100,7 @@
  <form>
   <h2 id="heading"></h2>
   <div id="fields">
-   <label>Idea<input id="idea" required maxlength="80" autocomplete="off"></label>
+   <label>Idea<textarea id="idea" rows="2" required maxlength="80" autocomplete="off"></textarea></label>
    <label class="line"><input type="checkbox" id="skip"> Cross out this idea and its sub-branches</label>
    <label class="line" id="highlightRow"><input type="checkbox" id="highlight"> Highlight this idea and its sub-branches</label>
    <fieldset>
@@ -154,7 +161,7 @@
 <dialog id="rename" aria-labelledby="renameTitle">
  <form id="renameForm">
   <h2 id="renameTitle">Edit title</h2>
-  <input id="renameInput" aria-label="Node title" maxlength="80" required pattern=".*\S.*">
+  <textarea id="renameInput" rows="2" aria-label="Node title" maxlength="80" required></textarea>
   <div class="actions"><button type="button" id="cancelRename">Cancel</button><button class="primary">Save</button></div>
  </form>
 </dialog>
@@ -166,6 +173,23 @@
   <div class="actions"><button type="button" id="cancelFrame">Cancel</button><button class="primary">Save</button></div>
  </form>
 </dialog>
-<script src="language.js"></script>
-<script src="map.js?v=20261221-5"></script>
+<dialog id="savePrompt" aria-labelledby="saveHeading">
+ <h2 id="saveHeading">Save a copy?</h2>
+ <strong id="currentTitle"></strong>
+ <p>Save this map in your browser before replacing it?</p>
+ <p id="saveError" role="alert" hidden></p>
+ <div class="actions">
+  <button id="cancelSwitch">Cancel</button>
+  <button id="skipSave">Don't save</button>
+  <button id="keepMap" class="primary">Save a copy</button>
+ </div>
+</dialog>
+<dialog id="savedMaps" aria-labelledby="savedHeading">
+ <h2 id="savedHeading">Saved maps</h2>
+ <p>Copies are stored only in this browser. Export a file before clearing site data.</p>
+ <div id="localList"></div>
+ <div class="actions"><button id="closeLocal">Close</button></div>
+</dialog>
+<script src="language.js?v=20261221-1"></script>
+<script src="map.js?v=20261221-10"></script>
 </html>

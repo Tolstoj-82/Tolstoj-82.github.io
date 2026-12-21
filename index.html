@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tolstoj's Workbench</title>
-    <link rel="stylesheet" href="assets/styles/general.css?v=20261221-5" />
+    <link rel="stylesheet" href="assets/styles/general.css?v=20261221-14" />
     <link rel="stylesheet" href="assets/styles/grid.css?v=20261221-4" />
     <link rel="stylesheet" href="assets/styles/header.css?v=20261120-2" />
     <link rel="stylesheet" href="assets/styles/layouts.css" />
@@ -351,6 +351,16 @@
         header.workbench-header { --header-title-size: 1.25rem; }
         header.workbench-header.is-compact { --header-title-size: 0.875rem; }
       }
+      main [role="tabpanel"] > .directory-controls {
+        position: sticky;
+        top: var(--directory-top, 74px);
+        z-index: 40;
+        align-self: start;
+        background: var(--wb-surface);
+        padding-top: 8px;
+      }
+      .directory-controls [hidden] { display: none !important; }
+      .directory-controls .filter-options:not([inert]) > div { max-height: 36dvh; overflow-y: auto; }
     </style>
   </head>
   <body id="top">
@@ -1370,8 +1380,8 @@
       </footer>
     </div>
     <script src="assets/scripts/catalog.js"></script>
-    <script src="assets/scripts/game-directory.js?v=20261219-3"></script>
-    <script src="script.js?v=20261221-2"></script>
+    <script src="assets/scripts/game-directory.js?v=20261221-14"></script>
+    <script src="script.js?v=20261221-14"></script>
     <div
       id="imageModal"
       class="modal"

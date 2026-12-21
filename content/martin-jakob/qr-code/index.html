@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="de">
   <head>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>QR-Coder</title>
@@ -49,13 +50,14 @@
       defer
       src="js/csv-converter.js?v=20261016-tools"
     ></script>
-    <script defer src="js/cart-dock.js?v=20261017-appearance-wording"></script>
+    <script defer src="js/cart-dock.js?v=20261221-cog"></script>
     <script defer src="js/simple-mode.js?v=20261118-backgrounds"></script>
     <script defer src="js/qr-reader.js?v=20261016-image-filenames"></script>
     <script defer src="js/tools-menu.js?v=20261016-focus-fix"></script>
     <script defer src="js/bulk-filenames.js?v=20261117-restored-controls"></script>
-    <script defer src="js/app.js?v=20261118-backgrounds"></script>
-  </head>
+    <script defer src="js/app.js?v=20261221-cog"></script>
+  <link rel="stylesheet" href="../../../assets/styles/language-switch.css">
+</head>
   <body>
     <main class="generator">
       <div class="page-heading">
@@ -63,7 +65,7 @@
         <div class="page-utilities">
           <div class="tools-menu">
             <button id="toolsMenuButton" class="theme-toggle" type="button" aria-label="Werkzeuge" title="Werkzeuge" aria-haspopup="menu" aria-expanded="false" aria-controls="toolsMenu">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 3 7 7-3 3-3-3-9 11-3-3 11-9-3-3 3-3Z"/></svg>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 3-.6 2.1-1.5.9-2.1-.5-2.5 4.3 1.5 1.6v1.7l-1.5 1.6 2.5 4.3 2.1-.5 1.5.9.6 2.1h5l.6-2.1 1.5-.9 2.1.5 2.5-4.3-1.5-1.6v-1.7l1.5-1.6-2.5-4.3-2.1.5-1.5-.9L14.5 3Z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
             <div id="toolsMenu" class="tools-dropdown" role="menu" hidden>
               <button id="openCSVConverter" type="button" role="menuitem">CSV ↔ JSON</button>
@@ -74,23 +76,14 @@
           <svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z"/></svg>
           <svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
         </button>
-        <div class="language-toggle" role="group" aria-label="Sprache">
-          <button
-            type="button"
-            data-language="de"
-            lang="de"
-            aria-pressed="true"
-          >
-            Deutsch</button
-          ><button
-            type="button"
-            data-language="en"
-            lang="en"
-            aria-pressed="false"
-          >
-            English
-          </button>
-        </div>
+        <div id="language" class="language-toggle" role="group" aria-label="Language">
+  <span class="language-thumb" aria-hidden="true">
+   <img src="../../../assets/images/flags/gb.svg" alt="">
+   <img src="../../../assets/images/flags/de.svg" alt="">
+  </span>
+  <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+  <button type="button" data-language="de" lang="de" aria-label="Deutsch" aria-pressed="true">DE</button>
+ </div>
         </div>
       </div>
       <div class="mode-tabs" role="tablist" aria-label="QR-Code-Modus">
