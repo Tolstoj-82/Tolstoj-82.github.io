@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tolstoj's Workbench</title>
-    <link rel="stylesheet" href="assets/styles/general.css?v=20260808-1" />
+    <link rel="stylesheet" href="assets/styles/general.css?v=20261220-1" />
     <link rel="stylesheet" href="assets/styles/grid.css?v=20261116-2" />
     <link rel="stylesheet" href="assets/styles/header.css?v=20261120-2" />
     <link rel="stylesheet" href="assets/styles/layouts.css" />
@@ -92,22 +92,22 @@
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
       }
       #projects-panel {
-        border: 2px solid #007dcc;
+        border: 2px solid var(--wb-tools);
       }
       #games-patches-panel {
-        border: 2px solid #ffb900;
+        border: 2px solid var(--wb-games);
       }
       #articles-panel {
-        border: 2px solid #b2054c;
+        border: 2px solid var(--wb-articles);
       }
       #people-panel {
-        border: 2px solid #008a78;
+        border: 2px solid var(--wb-people);
       }
       #community-projects-panel {
-        border: 2px solid #6750a4;
+        border: 2px solid var(--wb-community);
       }
       #external-links-panel {
-        border: 2px solid #d95d0b;
+        border: 2px solid var(--wb-links);
       }
       main [role="tabpanel"] {
         border-radius: 8px;
@@ -309,6 +309,8 @@
       }
       header.workbench-header #hamburger-icon {
         grid-column: 2; grid-row: 1;
+        /* Keep the button above the full-width tab row as it slides up. */
+        z-index: 1;
         width: 50px; height: 50px;
         transition: background-color 180ms ease;
       }
@@ -637,10 +639,8 @@
                     class="card-labels"
                     aria-label="Status and optimized devices"
                   >
-                    <span class="card-label status-working">Working</span>
-                    <span class="card-label device-label device-desktop"
-                      >Desktop</span
-                    >
+                    <span class="game-label" data-label="Working">Working</span>
+                    <span class="game-label" data-label="Desktop">Desktop</span>
                   </div>
                   <p>
                     A customizable qualification timer with two or three scores
@@ -660,11 +660,9 @@
                     class="card-labels"
                     aria-label="Status and optimized devices"
                   >
-                    <span class="card-label status-final">Final</span>
-                    <span class="card-label status-working">Working</span>
-                    <span class="card-label device-label device-desktop"
-                      >Desktop</span
-                    >
+                    <span class="game-label" data-label="Final">Final</span>
+                    <span class="game-label" data-label="Working">Working</span>
+                    <span class="game-label" data-label="Desktop">Desktop</span>
                   </div>
                   <p>
                     TREP = Tolstoj's ROM Editor Plus.<br />
@@ -697,10 +695,8 @@
                     class="card-labels"
                     aria-label="Status and optimized devices"
                   >
-                    <span class="card-label status-working">Working</span>
-                    <span class="card-label device-label device-desktop"
-                      >Desktop</span
-                    >
+                    <span class="game-label" data-label="Working">Working</span>
+                    <span class="game-label" data-label="Desktop">Desktop</span>
                   </div>
                   <p>
                     Configure and run OCR for Game Boy Games. This one is quite
@@ -726,13 +722,9 @@
                     class="card-labels"
                     aria-label="Status and optimized devices"
                   >
-                    <span class="card-label status-working">Working</span>
-                    <span class="card-label device-label device-desktop"
-                      >Desktop</span
-                    >
-                    <span class="card-label device-label device-mobile"
-                      >Mobile</span
-                    >
+                    <span class="game-label" data-label="Working">Working</span>
+                    <span class="game-label" data-label="Desktop">Desktop</span>
+                    <span class="game-label" data-label="Mobile">Mobile</span>
                   </div>
                   <p>
                     On the original GB Tetris ROM the score caps at 999,999.<br />
@@ -755,10 +747,8 @@
                     class="card-labels"
                     aria-label="Status and optimized devices"
                   >
-                    <span class="card-label status-unavailable">Broken</span>
-                    <span class="card-label device-label device-desktop"
-                      >Desktop</span
-                    >
+                    <span class="game-label" data-label="Broken">Broken</span>
+                    <span class="game-label" data-label="Desktop">Desktop</span>
                   </div>
                   <p>
                     Send your GB Tetris footage from the interceptor through OCR
@@ -792,14 +782,10 @@
                     class="card-labels"
                     aria-label="Status and optimized devices"
                   >
-                    <span class="card-label status-working">Working</span>
-                    <span class="card-label status-experimental">Beta</span>
-                    <span class="card-label device-label device-mobile"
-                      >Mobile</span
-                    >
-                    <span class="card-label device-label device-desktop"
-                      >Desktop</span
-                    >
+                    <span class="game-label" data-label="Working">Working</span>
+                    <span class="game-label" data-label="Beta">Beta</span>
+                    <span class="game-label" data-label="Mobile">Mobile</span>
+                    <span class="game-label" data-label="Desktop">Desktop</span>
                   </div>
                   <p>
                     This lets you re-label the GBI firmware for clear
@@ -819,14 +805,10 @@
                     class="card-labels"
                     aria-label="Status and optimized devices"
                   >
-                    <span class="card-label status-final">Final</span>
-                    <span class="card-label status-working">Working</span>
-                    <span class="card-label device-label device-mobile"
-                      >Mobile</span
-                    >
-                    <span class="card-label device-label device-desktop"
-                      >Desktop</span
-                    >
+                    <span class="game-label" data-label="Final">Final</span>
+                    <span class="game-label" data-label="Working">Working</span>
+                    <span class="game-label" data-label="Mobile">Mobile</span>
+                    <span class="game-label" data-label="Desktop">Desktop</span>
                   </div>
                   <p>
                     Create a LUT for OBS using a custom color palette or your
@@ -858,11 +840,9 @@
                     class="card-labels"
                     aria-label="Status and optimized devices"
                   >
-                    <span class="card-label status-unavailable">Broken</span>
-                    <span class="card-label status-experimental">Beta</span>
-                    <span class="card-label device-label device-desktop"
-                      >Desktop</span
-                    >
+                    <span class="game-label" data-label="Broken">Broken</span>
+                    <span class="game-label" data-label="Beta">Beta</span>
+                    <span class="game-label" data-label="Desktop">Desktop</span>
                   </div>
                   <p>
                     Experimental and unfinished. Music editor for GB ASM
@@ -885,11 +865,9 @@
                     class="card-labels"
                     aria-label="Status and optimized devices"
                   >
-                    <span class="card-label status-working">Working</span>
-                    <span class="card-label status-experimental">Beta</span>
-                    <span class="card-label device-label device-desktop"
-                      >Desktop</span
-                    >
+                    <span class="game-label" data-label="Working">Working</span>
+                    <span class="game-label" data-label="Beta">Beta</span>
+                    <span class="game-label" data-label="Desktop">Desktop</span>
                   </div>
                   <p>
                     According to Vadim Gerasimov, before Tetris Alexey Pajitnov
@@ -913,8 +891,18 @@
                 <a href="content/martin-jakob/qr-code/index.html" class="grid-item-clickable">
                   <div class="project-card-art qr-preview" aria-hidden="true"></div>
                   <h3>QR Coder</h3>
-                  <div class="card-labels"><span class="card-label status-working">Working</span></div>
+                  <div class="card-labels"><span class="game-label" data-label="Working">Working</span></div>
                   <p>Create custom QR codes with colors and logos, or import CSV and JSON files to export a batch as PNG or SVG.</p>
+                </a>
+              </div>
+            </div>
+            <div class="grid-item" data-category="other" hidden>
+              <div class="grid-item-wrapper">
+                <a href="apps/mindmap/index.html" class="grid-item-clickable">
+                  <img src="apps/mindmap/map.svg" alt="" />
+                  <h3>Mind Mapper</h3>
+                  <div class="card-labels"><span class="game-label" data-label="Working">Working</span></div>
+                  <p>Map ideas, style groups and cross out ideas you want to set aside.</p>
                 </a>
               </div>
             </div>
@@ -928,46 +916,6 @@
             tabindex="0"
             aria-label="ROMs"
           ></section>
-          <section
-            class="people-grid game-directory-grid section-games-patches accordion-panel"
-            id="games-patches-static-fallback"
-            aria-label="ROMs fallback"
-            hidden
-          >
-            <button
-              class="person-card game-directory-card"
-              type="button"
-              data-game-name="Chris &amp; Triss"
-              data-game-image="assets/images/chris-and-triss.png"
-              data-game-description="A Tetromino-based puzzle and block-stacking game for the original Game Boy, created with EuroChrisKA."
-              data-game-link="games/chris-and-triss/index.html"
-            ></button>
-            <button
-              class="person-card game-directory-card"
-              type="button"
-              data-game-name="ROM Patches"
-              data-game-image="assets/images/ROM.png"
-              data-game-description="Game Boy ROM patches mostly created by Pascal and Tolstoj, with contributions from Kirjava, Ospin, and Toni."
-              data-game-link="games/rom-hacks/index.html"
-            ></button>
-            <button
-              class="person-card game-directory-card"
-              type="button"
-              data-game-name="DM i Tetris 2025"
-              data-game-image="articles/danish-championship-2025/images/custom-title.png"
-              data-game-description="A timed Game Boy Tetris qualification ROM created for the 2025 Danish championship."
-              data-game-link="games/DM_i_Tetris/index.html"
-              data-game-details-key="dm-i-tetris"
-            ></button>
-            <button
-              class="person-card game-directory-card"
-              type="button"
-              data-game-name="GB Puzzle Mode"
-              data-game-image="games/gb-puzzle-mode/images/title.png?v=20260909-26"
-              data-game-description="Two-piece Game Boy Tetris puzzles with ideal solutions, half-credit alternatives, and score-dependent endings."
-              data-game-link="games/gb-puzzle-mode/index.html"
-            ></button>
-          </section>
 
           <section
             class="grid section-articles accordion-panel"
@@ -1193,433 +1141,6 @@
               >View rankings</a
             >
           </section>
-          <section
-            class="people-grid accordion-panel"
-            id="people-static-fallback"
-            aria-label="People in GB Tetris fallback"
-            hidden
-          >
-            <button
-              class="person-card"
-              type="button"
-              data-achievement="gold"
-              data-achievement-event="CTEC 2025"
-              data-person-name="Toni"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="Toni is a Game Boy Tetris community contributor and the creator of the online two-player server."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="Toni"
-                />
-                <span class="person-summary">
-                  <span class="person-name">Toni</span>
-                  <span class="person-details"
-                    >Community contributor and creator of the online two-player
-                    server.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/ch.svg"
-                  alt="Flag of Switzerland"
-                  title="Switzerland"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-achievement="silver"
-              data-achievement-event="CTEC 2025"
-              data-person-name="Pascal"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="Pascal collaborates on Game Boy Tetris research, reverse engineering, and ROM patches."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="Pascal"
-                />
-                <span class="person-summary">
-                  <span class="person-name">Pascal</span>
-                  <span class="person-details"
-                    >Research, reverse-engineering, and ROM-hacking
-                    collaborator.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/ch.svg"
-                  alt="Flag of Switzerland"
-                  title="Switzerland"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-achievement="silver"
-              data-achievement-event="CTEC 2018"
-              data-person-name="-JJ"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="-JJ collaborated on reverse engineering the Game Boy Tetris two-player link protocol."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="-JJ"
-                />
-                <span class="person-summary">
-                  <span class="person-name">-JJ</span>
-                  <span class="person-details"
-                    >Two-player link protocol reverse-engineering
-                    collaborator.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/fi.svg"
-                  alt="Flag of Finland"
-                  title="Finland"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-vip="true"
-              data-vip-event="Tolstoj's Workbench"
-              data-person-name="Sebastian Staacks"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="Sebastian Staacks is the creator of the GB Interceptor, the capture hardware behind much of this work."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="Sebastian Staacks"
-                />
-                <span class="person-summary">
-                  <span class="person-name">Sebastian Staacks</span>
-                  <span class="person-details"
-                    >Creator of the GB Interceptor capture hardware.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/de.svg"
-                  alt="Flag of Germany"
-                  title="Germany"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-vip="true"
-              data-vip-event="Tolstoj's Workbench"
-              data-person-name="M-J"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="More information about M-J will be added soon."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="M-J"
-                />
-                <span class="person-summary">
-                  <span class="person-name">M-J</span>
-                  <span class="person-details"
-                    >More information coming soon.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/fi.svg"
-                  alt="Flag of Finland"
-                  title="Finland"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-person-name="EuroChrisKA"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="EuroChrisKA collaborated with M-J on the Game Boy puzzle game Chris &amp; Triss."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="EuroChrisKA"
-                />
-                <span class="person-summary">
-                  <span class="person-name">EuroChrisKA</span>
-                  <span class="person-details"
-                    >Chris &amp; Triss collaborator.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/de.svg"
-                  alt="Flag of Germany"
-                  title="Germany"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-person-name="Kerstin"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="More information about Kerstin will be added soon."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="Kerstin"
-                />
-                <span class="person-summary">
-                  <span class="person-name">Kerstin</span>
-                  <span class="person-details"
-                    >More information coming soon.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/de.svg"
-                  alt="Flag of Germany"
-                  title="Germany"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-person-name="Anders"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="More information about Anders will be added soon."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="Anders"
-                />
-                <span class="person-summary">
-                  <span class="person-name">Anders</span>
-                  <span class="person-details"
-                    >More information coming soon.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/dk.svg"
-                  alt="Flag of Denmark"
-                  title="Denmark"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-person-name="Nells"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="More information about Nells will be added soon."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="Nells"
-                />
-                <span class="person-summary">
-                  <span class="person-name">Nells</span>
-                  <span class="person-details"
-                    >More information coming soon.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/ca.svg"
-                  alt="Flag of Canada"
-                  title="Canada"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-person-name="Frank"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="More information about Frank will be added soon."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="Frank"
-                />
-                <span class="person-summary">
-                  <span class="person-name">Frank</span>
-                  <span class="person-details"
-                    >More information coming soon.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/gb-sct.svg"
-                  alt="Flag of Scotland"
-                  title="Scotland"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-person-name="BV"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="More information about BV will be added soon."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="BV"
-                />
-                <span class="person-summary">
-                  <span class="person-name">BV</span>
-                  <span class="person-details"
-                    >More information coming soon.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/gb-sct.svg"
-                  alt="Flag of Scotland"
-                  title="Scotland"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-vip="true"
-              data-vip-event="Tolstoj's Workbench"
-              data-person-name="Andrew Ray"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="More information about Andrew Ray will be added soon."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="Andrew Ray"
-                />
-                <span class="person-summary">
-                  <span class="person-name">Andrew Ray</span>
-                  <span class="person-details"
-                    >More information coming soon.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/ca.svg"
-                  alt="Flag of Canada"
-                  title="Canada"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-person-name="Grim"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="More information about Grim will be added soon."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="Grim"
-                />
-                <span class="person-summary">
-                  <span class="person-name">Grim</span>
-                  <span class="person-details"
-                    >More information coming soon.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/ca.svg"
-                  alt="Flag of Canada"
-                  title="Canada"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-person-name="Miner Tyler"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="More information about Miner Tyler will be added soon."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="Miner Tyler"
-                />
-                <span class="person-summary">
-                  <span class="person-name">Miner Tyler</span>
-                  <span class="person-details"
-                    >More information coming soon.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/us.svg"
-                  alt="Flag of the United States"
-                  title="United States"
-                />
-              </span>
-            </button>
-            <button
-              class="person-card"
-              type="button"
-              data-person-name="Blue Scuti"
-              data-person-image="assets/images/people/default.svg"
-              data-person-details="More information about Blue Scuti will be added soon."
-            >
-              <span class="person-photo-wrap">
-                <img
-                  class="person-photo"
-                  src="assets/images/people/default.svg"
-                  alt="Blue Scuti"
-                />
-                <span class="person-summary">
-                  <span class="person-name">Blue Scuti</span>
-                  <span class="person-details"
-                    >More information coming soon.</span
-                  >
-                </span>
-                <img
-                  class="person-flag"
-                  src="assets/images/flags/us.svg"
-                  alt="Flag of the United States"
-                  title="United States"
-                />
-              </span>
-            </button>
-          </section>
 
           <nav class="external-links" aria-labelledby="external-links-title">
             <div
@@ -1808,9 +1329,16 @@
         </div>
       </footer>
     </div>
-    <script src="assets/data/players-fallback.js?v=20260727-5"></script>
-    <script src="assets/data/player-images.js?v=20260727-2"></script>
-    <script src="script.js?v=20261214-1"></script>
+    <script src="assets/scripts/catalog.js"></script>
+    <script src="assets/scripts/game-directory.js?v=20261219-3"></script>
+    <dialog id="romNotice" aria-labelledby="romNoticeTitle" aria-describedby="romNoticeText">
+      <h2 id="romNoticeTitle">ROMs under construction</h2>
+      <p id="romNoticeText">You can browse the collection now. Some ROMs, previews and descriptions are still being added.</p>
+      <form method="dialog">
+        <button type="submit" autofocus>Browse ROMs</button>
+      </form>
+    </dialog>
+    <script src="script.js?v=20261220-1"></script>
     <div
       id="imageModal"
       class="modal"

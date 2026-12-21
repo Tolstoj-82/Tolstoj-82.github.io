@@ -887,6 +887,17 @@ document.addEventListener("DOMContentLoaded", () => {
       const resultCount = document.createElement("span");
       resultCount.className = "directory-result-count";
       resultCount.setAttribute("aria-live", "polite");
+      let toolFilters;
+      const toolGroups = [];
+      const toolLabels = new Map();
+      const resetTools = () => {
+        search.value = "";
+        for (const { active, group } of toolGroups) {
+          active.clear();
+          for (const button of group.querySelectorAll("button")) button.setAttribute("aria-pressed", "false");
+        }
+        filterItems();
+      };
       controls.append(search);
       if (panel.id === "projects-panel") {
         controls.classList.add("directory-controls--tools");
@@ -897,21 +908,46 @@ document.addEventListener("DOMContentLoaded", () => {
         infoIcon.setAttribute("aria-hidden", "true");
         infoIcon.textContent = "i";
         abbreviationNote.append(infoIcon, "GBI = GB Interceptor");
-        controls.append(abbreviationNote);
+        const reset = document.createElement("button");
+        reset.type = "button";
+        reset.className = "game-filter-reset";
+        reset.textContent = "Reset filters";
+        reset.addEventListener("click", resetTools);
+        const row = document.createElement("div");
+        row.className = "game-search-row";
+        row.append(search, reset, abbreviationNote);
+        controls.append(row);
+        for (const item of items) {
+          toolLabels.set(item, new Set(Array.from(item.querySelectorAll(".game-label"), badge => badge.dataset.label)));
+        }
+        for (const [title, values] of [
+          ["Status", ["Final", "Working", "Beta", "Broken"]],
+          ["Device", ["Desktop", "Mobile"]],
+        ]) {
+          const active = new Set();
+          const group = window.createDirectoryPills(title, values, active, () => filterItems());
+          toolGroups.push({ active, group });
+        }
+        toolFilters = window.createFilterDisclosure(row, toolGroups.map(item => item.group), "tool-filter-options");
+        controls.append(toolFilters.panel);
       }
       controls.append(resultCount, createDirectoryDivider());
       panel.prepend(controls);
 
       const filterItems = () => {
         const query = search.value.trim().toLocaleLowerCase();
+        toolFilters?.update();
         let matches = 0;
         items.forEach((item) => {
           const inCategory = !panel.dataset.category ||
             (item.dataset.category || "tetris") === panel.dataset.category;
-          item.hidden = !inCategory || (query !== "" && !item.textContent.toLocaleLowerCase().includes(query));
+          const matchesPills = toolGroups.every(({ active }) =>
+            !active.size || [...active].some(label => toolLabels.get(item).has(label))
+          );
+          item.hidden = !inCategory || !matchesPills || (query !== "" && !item.textContent.toLocaleLowerCase().includes(query));
           if (!item.hidden) matches += 1;
         });
-        resultCount.textContent = query ? `${matches} result${matches === 1 ? "" : "s"}` : "";
+        resultCount.textContent = query || toolGroups.some(({ active }) => active.size) ? `${matches} result${matches === 1 ? "" : "s"}` : "";
       };
       search.addEventListener("input", filterItems);
 
@@ -932,8 +968,9 @@ document.addEventListener("DOMContentLoaded", () => {
             panel.dataset.category = choice.value;
             choices.forEach(button => button.setAttribute("aria-pressed", String(button === choice)));
             controls.querySelector(".directory-abbreviation-note").hidden = choice.value !== "tetris";
-            search.value = "";
-            filterItems();
+            toolFilters.expand(false);
+            toolFilters.toggle.hidden = choice.value !== "tetris";
+            resetTools();
             categories.hidePopover();
             setMenuOpen(false);
             panel.focus({ preventScroll: true });
@@ -990,6 +1027,8 @@ document.addEventListener("DOMContentLoaded", () => {
     document.fonts?.ready.then(updateTabLocation);
     updateTabLocation();
   }
+  const romNotice = document.getElementById('romNotice');
+  let romNoticeShown = false;
   const activateTab = (tab) => {
     tabs.forEach((candidate) => {
       const selected = candidate === tab;
@@ -997,6 +1036,12 @@ document.addEventListener("DOMContentLoaded", () => {
       candidate.tabIndex = selected ? 0 : -1;
       document.getElementById(candidate.getAttribute('aria-controls')).hidden = !selected;
     });
+    if (tab.id !== 'games-section') {
+      if (romNotice?.open) romNotice.close();
+    } else if (!romNoticeShown && romNotice?.showModal) {
+      romNotice.showModal();
+      romNoticeShown = true;
+    }
   };
   const tabFromLocation = () => {
     const hash = location.hash;
@@ -1080,138 +1125,14 @@ document.addEventListener("DOMContentLoaded", () => {
     },
   };
 
-  const createGameCard = (entry) => {
-    const card = document.createElement(entry.link ? "a" : "button");
-    card.className = "person-card game-directory-card";
-    if (entry.link) card.href = entry.link;
-    else card.type = "button";
-    card.dataset.gameName = entry.name;
-    card.dataset.gameImage = entry.image;
-    card.dataset.gameDescription = entry.description;
-    card.dataset.gameLink = entry.link || "";
-    card.dataset.gameActionLabel = entry.actionLabel || "Download";
-    card.dataset.gameDownload = String(entry.download !== false);
-    card.dataset.gameDetailsKey = entry.detailsKey || "";
-
-    const media = document.createElement("span");
-    media.className = "person-photo-wrap";
-
-    const image = document.createElement("img");
-    image.className = "person-photo";
-    image.src = entry.image;
-    image.alt = entry.name;
-    image.loading = "lazy";
-    image.decoding = "async";
-
-    const overlay = document.createElement("span");
-    overlay.className = "person-summary";
-    const name = document.createElement("span");
-    name.className = "person-name";
-    name.textContent = entry.name;
-    const description = document.createElement("span");
-    description.className = "person-details";
-    description.textContent = entry.description;
-    overlay.append(name, description);
-    media.append(image, overlay);
-    card.append(media);
-    return card;
-  };
-
-  const setupGamesDirectory = (entries) => {
-    if (!gamesPanel) return;
-    const firstRowSize = getDirectoryFirstRowSize();
-    const controls = document.createElement("div");
-    controls.className = "directory-controls";
-    const search = document.createElement("input");
-    search.className = "directory-search";
-    search.type = "search";
-    search.id = "games-patches-search";
-    search.name = "games-patches-search";
-    search.placeholder = "Search ROMs…";
-    search.setAttribute("aria-label", search.placeholder);
-    const resultCount = document.createElement("span");
-    resultCount.className = "directory-result-count";
-    resultCount.setAttribute("aria-live", "polite");
-    controls.append(search, resultCount, createDirectoryDivider());
-    gamesPanel.append(controls);
-
-    const renderGames = (visibleEntries, showAll = true) => {
-      Array.from(gamesPanel.children).forEach((child) => {
-        if (child !== controls) child.remove();
-      });
-      const entriesToRender = showAll
-        ? visibleEntries
-        : visibleEntries.slice(0, firstRowSize);
-      gamesPanel.append(...entriesToRender.map(createGameCard));
-
-      if (visibleEntries.length > firstRowSize && !showAll) {
-        const showAllButton = document.createElement("button");
-        showAllButton.className = "accordion-show-more";
-        showAllButton.type = "button";
-        showAllButton.textContent = "Show all";
-        showAllButton.setAttribute("aria-expanded", "false");
-        showAllButton.addEventListener("click", () => {
-          renderGames(visibleEntries, true);
-          Array.from(gamesPanel.querySelectorAll(".game-directory-card"))
-            .slice(firstRowSize)
-            .forEach((card, index) => {
-              card.classList.add("accordion-reveal-item");
-              card.style.animationDelay = `${Math.min(index * 45, 270)}ms`;
-            });
-        });
-        gamesPanel.append(showAllButton);
-      }
-
-      resultCount.textContent = search.value
-        ? `${visibleEntries.length} result${visibleEntries.length === 1 ? "" : "s"}`
-        : "";
-    };
-
-    search.addEventListener("input", () => {
-      const query = search.value.trim().toLocaleLowerCase();
-      const matches = entries.filter((entry) =>
-        `${entry.name} ${entry.description}`
-          .toLocaleLowerCase()
-          .includes(query),
-      );
-      renderGames(matches);
-    });
-    renderGames(entries);
-  };
-
   const loadGamesDirectory = async () => {
     if (!gamesPanel) return;
-    const loadFallbackGames = () => {
-      const fallback = document.getElementById("games-patches-static-fallback");
-      const entries = Array.from(
-        fallback?.querySelectorAll(".game-directory-card") || [],
-      ).map((card) => ({
-        image: card.dataset.gameImage,
-        name: card.dataset.gameName,
-        description: card.dataset.gameDescription,
-        link: card.dataset.gameLink || null,
-        actionLabel: card.dataset.gameActionLabel || "Download",
-        download: card.dataset.gameDownload !== "false",
-        detailsKey: card.dataset.gameDetailsKey || null,
-      }));
-      if (entries.length) setupGamesDirectory(entries);
-      else gamesPanel.textContent = "Game and patch data could not be loaded.";
-    };
-
-    if (location.protocol === "file:") {
-      loadFallbackGames();
-      return;
-    }
-
     try {
-      const response = await fetch("assets/data/games-patches.json?v=20260808-2");
-      if (!response.ok) {
-        throw new Error(`Game data returned ${response.status}`);
-      }
-      setupGamesDirectory(await response.json());
+      const { games, contributorOrder } = await window.loadCatalog("games");
+      window.renderGameDirectory(gamesPanel, games, contributorOrder);
     } catch (error) {
-      loadFallbackGames();
-      console.warn("Using the embedded games and patches data.", error);
+      gamesPanel.textContent = "Game and patch data could not be loaded.";
+      console.error(error);
     }
   };
 
@@ -1393,7 +1314,7 @@ document.addEventListener("DOMContentLoaded", () => {
   } catch (error) {
     // Show the notice normally when storage is unavailable.
   }
-  if (maintenanceModal && !maintenanceDismissed) {
+  if (maintenanceModal && !maintenanceDismissed && !romNoticeShown) {
     maintenanceModal.style.display = "flex";
     maintenanceModal.setAttribute("aria-hidden", "false");
     maintenanceDismissButton?.focus();
@@ -1529,25 +1450,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
   });
 
-  document
-    .querySelectorAll(".person-card[data-achievement], .person-card[data-vip]")
-    .forEach((card) => {
-      const achievements = [];
-      if (card.dataset.achievement) {
-        achievements.push({
-          type: card.dataset.achievement,
-          event: card.dataset.achievementEvent,
-        });
-      }
-      if (card.dataset.vip === "true") {
-        achievements.push({
-          type: "vip",
-          event: card.dataset.vipEvent,
-        });
-      }
-      addAchievementBadges(card, achievements);
-    });
-
   const closePersonModal = () => {
     if (!personModal || personModal.style.display === "none") return;
     personModal.style.display = "none";
@@ -1559,6 +1461,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const peoplePanel = document.getElementById("people-panel");
   const peopleRankingsLink = document.getElementById("people-rankings-link");
 
+  const achievementsByCard = new WeakMap();
   peoplePanel?.addEventListener("click", (event) => {
     if (event.target.closest(".person-flags")) return;
     const card = event.target.closest(".person-card");
@@ -1578,7 +1481,7 @@ document.addEventListener("DOMContentLoaded", () => {
     personModalTitle.textContent = card.dataset.personName;
     personModalDetails.textContent = card.dataset.personDetails;
     personModalAchievements.replaceChildren();
-    const achievements = JSON.parse(card.dataset.personAchievements || "[]");
+    const achievements = achievementsByCard.get(card) || [];
     achievements.forEach(({ type, event: achievementEvent }) => {
       const item = document.createElement("li");
       const label = achievementLabels[type] || type;
@@ -1616,12 +1519,12 @@ document.addEventListener("DOMContentLoaded", () => {
     card.setAttribute("role", "button");
     card.tabIndex = 0;
     card.dataset.personName = player.name;
-    const portraitFile = window.PLAYER_IMAGE_FILES?.[player.id];
+    const portraitFile = player.portrait;
     card.dataset.personImage = portraitFile
       ? `assets/images/people/${portraitFile}`
       : "assets/images/people/default.svg";
     card.dataset.personDetails = player.details || player.summary || "";
-    card.dataset.personAchievements = JSON.stringify(player.achievements || []);
+    achievementsByCard.set(card, player.achievements || []);
 
     const photoWrap = document.createElement("span");
     photoWrap.className = "person-photo-wrap";
@@ -1879,31 +1782,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!peoplePanel) return;
 
     try {
-      const playerData =
-        location.protocol === "file:"
-          ? window.PLAYER_DATA
-          : await fetch("assets/data/players.json?v=20260727-5")
-              .then((response) => {
-                if (!response.ok) {
-                  throw new Error(`Player data returned ${response.status}`);
-                }
-                return response.json();
-              })
-              .catch((error) => {
-                if (window.PLAYER_DATA) return window.PLAYER_DATA;
-                throw error;
-              });
-      if (!playerData) {
-        throw new Error("No player data is available.");
-      }
-      const countries = playerData.countries || {};
-      const players = (
-        Array.isArray(playerData) ? playerData : playerData.players || []
-      ).map((player) => ({
-        ...player,
-        aliases: [...(player.aliases || [])],
-        achievements: [...(player.achievements || [])],
-      }));
+      const { countries, players: records } = await window.loadCatalog("players");
+      const players = [...records];
       players.sort(
         (first, second) =>
           Number(Boolean(second.highlighted)) -
@@ -2047,148 +1927,8 @@ document.addEventListener("DOMContentLoaded", () => {
       peoplePanel.append(controls);
       renderPlayers(players);
     } catch (error) {
-      const fallback = document.getElementById("people-static-fallback");
-      if (fallback) {
-        const cards = Array.from(fallback.querySelectorAll(".person-card"));
-        const firstRowSize = getDirectoryFirstRowSize();
-        const clonedCards = cards.map((card) => {
-          const clone = card.cloneNode(true);
-          clone.querySelectorAll("img").forEach((image) => {
-            image.loading = "lazy";
-            image.decoding = "async";
-          });
-          return clone;
-        });
-        clonedCards.sort((first, second) =>
-          first.dataset.personName.localeCompare(
-            second.dataset.personName,
-            undefined,
-            { sensitivity: "base" },
-          ),
-        );
-
-        const controls = document.createElement("div");
-        controls.className = "directory-controls directory-controls--people";
-        const search = document.createElement("input");
-        search.className = "directory-search";
-        search.type = "search";
-        search.id = "people-fallback-search";
-        search.name = "people-fallback-search";
-        search.placeholder = "Search people…";
-        search.setAttribute("aria-label", "Search people");
-        const achievementFilter = createMultiFilter("Badges", [
-          { value: "gold", text: "Gold" },
-          { value: "silver", text: "Silver" },
-          { value: "bronze", text: "Bronze" },
-          { value: "vip", text: "VIP" },
-        ]);
-        const fallbackCountries = Array.from(
-          new Map(
-            clonedCards.map((card) => {
-              const flag = card.querySelector(".person-flag");
-              const code = flag
-                ?.getAttribute("src")
-                .match(/([^/]+)\.svg$/)?.[1];
-              return [code, flag?.title];
-            }),
-          ),
-        )
-          .filter(([code, name]) => code && name)
-          .sort((a, b) => a[1].localeCompare(b[1]));
-        const countryFilter = createMultiFilter(
-          "Countries",
-          fallbackCountries.map(([value, text]) => ({ value, text })),
-          { searchable: true },
-        );
-        const resultCount = document.createElement("span");
-        resultCount.className = "directory-result-count";
-        resultCount.setAttribute("aria-live", "polite");
-        controls.append(
-          search,
-          achievementFilter.element,
-          countryFilter.element,
-          resultCount,
-          createDirectoryDivider(),
-        );
-
-        const renderFallbackCards = (cards, showAll = true) => {
-          const visibleCards = showAll ? cards : cards.slice(0, firstRowSize);
-          Array.from(peoplePanel.children).forEach((child) => {
-            if (child !== controls && child !== peopleRankingsLink)
-              child.remove();
-          });
-          peoplePanel.append(...visibleCards);
-          if (cards.length > firstRowSize && !showAll) {
-            const showAllButton = document.createElement("button");
-            showAllButton.className = "accordion-show-more";
-            showAllButton.type = "button";
-            showAllButton.textContent = "Show all";
-            showAllButton.addEventListener("click", () => {
-              renderFallbackCards(cards, true);
-            });
-            peoplePanel.append(showAllButton);
-          }
-          resultCount.textContent =
-            search.value ||
-            achievementFilter.getValues().length ||
-            countryFilter.getValues().length ||
-            countryFilter.getSearchQuery()
-              ? `${cards.length} result${cards.length === 1 ? "" : "s"}`
-              : "";
-        };
-
-        const filterFallbackCards = () => {
-          const query = search.value.trim().toLocaleLowerCase();
-          const achievements = achievementFilter.getValues();
-          const selectedCountries = countryFilter.getValues();
-          const countryQuery = countryFilter.getSearchQuery();
-          const searchedCountries = countryQuery
-            ? fallbackCountries
-                .filter(([, name]) =>
-                  name.toLocaleLowerCase().includes(countryQuery),
-                )
-                .map(([code]) => code)
-            : [];
-          const activeCountries = new Set([
-            ...selectedCountries,
-            ...searchedCountries,
-          ]);
-          const hasCountryFilter =
-            selectedCountries.length > 0 || Boolean(countryQuery);
-          const matches = clonedCards.filter((card) => {
-            const flagCode = card
-              .querySelector(".person-flag")
-              ?.getAttribute("src")
-              .match(/([^/]+)\.svg$/)?.[1];
-            const cardAchievements = [
-              card.dataset.achievement,
-              card.dataset.vip === "true" ? "vip" : "",
-            ].filter(Boolean);
-            const hasAchievement =
-              !achievements.length ||
-              achievements.some((type) => cardAchievements.includes(type));
-            return (
-              (!query ||
-                card.textContent.toLocaleLowerCase().includes(query)) &&
-              hasAchievement &&
-              (!hasCountryFilter || activeCountries.has(flagCode))
-            );
-          });
-          renderFallbackCards(matches);
-        };
-
-        search.addEventListener("input", filterFallbackCards);
-        achievementFilter.element.addEventListener(
-          "change",
-          filterFallbackCards,
-        );
-        countryFilter.element.addEventListener("change", filterFallbackCards);
-        peoplePanel.append(controls);
-        renderFallbackCards(clonedCards);
-      } else {
-        peoplePanel.textContent = "Player data could not be loaded.";
-      }
-      console.warn("Using the embedded player cards.", error);
+      peoplePanel.textContent = "Player data could not be loaded.";
+      console.error(error);
     }
   };
 

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Design system · Tolstoj’s Workbench</title>
+  <link rel="icon" href="favicon-32x32.png">
+  <link rel="stylesheet" href="assets/styles/general.css">
+  <link rel="stylesheet" href="assets/styles/grid.css">
+  <link rel="stylesheet" href="assets/styles/components.css">
+  <link rel="stylesheet" href="assets/styles/design-system.css">
+  <script defer src="assets/data/games-fallback.js"></script>
+  <script defer src="assets/scripts/game-directory.js"></script>
+  <script defer src="assets/scripts/design-system.js"></script>
+</head>
+<body class="guide" id="top">
+  <a class="skip" href="#guide-main">Skip to examples</a>
+  <header class="mast"><div>
+    <a class="brand" href="index.html"><img src="favicon-32x32.png" alt="" width="32" height="32"> Tolstoj’s Workbench</a>
+    <a href="index.html">← Back to site</a>
+  </div></header>
+  <div class="guide-layout">
+    <nav class="contents" aria-label="Design system sections">
+      <b>Foundations</b>
+      <a href="#colors">Colors</a><a href="#type">Typography</a><a href="#layout">Spacing &amp; layout</a>
+      <b>Components</b>
+      <a href="#actions">Buttons &amp; links</a><a href="#forms">Form controls</a>
+      <a href="#navigation">Navigation</a><a href="#cards">Cards &amp; filters</a>
+      <a href="#feedback">Status &amp; dialogs</a>
+      <b>Reference</b><a href="#usage">Using the system</a>
+    </nav>
+    <main id="guide-main">
+      <div class="intro">
+        <div><p class="kicker">Workbench / UI reference</p>
+        <h1>Design system</h1>
+        <p>Inspect a color, try a control or copy a component for your next page.</p></div>
+        <svg viewBox="0 0 160 96" width="160" aria-hidden="true">
+          <defs><rect id="block" width="19" height="19" rx="3"/></defs>
+          <g fill="var(--wb-brand)"><use href="#block" x="4" y="71"/><use href="#block" x="26" y="71"/><use href="#block" x="48" y="71"/><use href="#block" x="48" y="49"/></g>
+          <g fill="var(--wb-games)"><use href="#block" x="70" y="49"/><use href="#block" x="92" y="49"/><use href="#block" x="70" y="71"/><use href="#block" x="92" y="71"/></g>
+          <g fill="var(--wb-people)"><use href="#block" x="114" y="5"/><use href="#block" x="114" y="27"/><use href="#block" x="114" y="49"/><use href="#block" x="114" y="71"/></g>
+          <g fill="var(--wb-articles)"><use href="#block" x="26" y="5"/><use href="#block" x="48" y="5"/><use href="#block" x="70" y="5"/><use href="#block" x="48" y="27"/></g>
+        </svg>
+      </div>
+      <section id="colors">
+        <h2>Colors</h2>
+        <div class="sheet">
+          <div class="line"><h3>Section colors</h3>
+            <label class="wb-switch"><input type="checkbox" role="switch" id="copy-mode">Copy CSS variables</label>
+          </div>
+          <p>Choose a swatch to copy its hex value. Turn on the switch to copy its CSS variable instead.</p>
+          <div class="palette" id="sections"></div>
+          <h3>Surfaces &amp; text</h3><div class="palette" id="neutrals"></div>
+          <p class="caption">Use section colors for borders, accents and headings. For body copy, use Ink or Text on a light surface.</p>
+        </div>
+      </section>
+      <section id="type">
+        <h2>Typography</h2>
+        <div class="sheet specimens">
+          <div><code>--wb-heading</code><span>Arvo · 700</span><strong>DM i Tetris</strong></div>
+          <div><code>--wb-body</code><span>Outfit · 400</span><p>Choose a starting level and try to beat your best score before the timer runs out.</p></div>
+          <div><code>--wb-pixel</code><span>GB Pixel · 400</span><div class="pixel">LEVEL 09</div></div>
+          <p class="caption">Reserve pixel lettering for short game displays. Use Outfit for paragraphs, filters and instructions.</p>
+        </div>
+      </section>
+      <section id="layout">
+        <h2>Spacing &amp; layout</h2>
+        <div class="sheet split"><div><h3>Spacing scale</h3><div id="spacing"></div></div>
+          <div><h3>Responsive grids</h3><p>The ROM directory shows five columns on wide screens. It drops to four, three and then two as the window narrows.</p>
+          <p>Keep related controls close together. Allow pills to wrap before they reach the edge of a panel.</p>
+          <div class="row"><code>--wb-radius</code><code class="round">--wb-pill</code></div></div>
+        </div>
+      </section>
+      <section id="actions">
+        <h2>Buttons &amp; links</h2>
+        <div class="sheet">
+          <h3>Actions</h3><p>Use one primary action per group. Use links for navigation.</p>
+          <div class="row sample">
+            <button type="button" class="wb-button" data-open>View details</button>
+            <button type="button" class="wb-button wb-button--secondary" data-open>Preview</button>
+            <a class="wb-button wb-button--accent" href="index.html#games-section">Browse ROMs</a>
+            <a class="wb-link" href="games/DM_i_Tetris/index.html">DM i Tetris ↗</a>
+          </div>
+          <h3>Button states</h3>
+          <div class="row states" aria-label="Visual examples of button states" inert>
+            <span class="wb-button">Default</span><span class="wb-button is-hover">Hover</span><span class="wb-button is-focus">Focus</span><span class="wb-button is-active">Pressed</span><button class="wb-button" disabled>Disabled</button>
+          </div>
+        </div>
+      </section>
+      <section id="forms">
+        <h2>Form controls</h2>
+        <div class="sheet"><h3>Qualification settings</h3>
+          <form id="settings" class="sample">
+            <div class="split">
+              <label class="wb-field">Player name<input name="player" autocomplete="off" placeholder="Enter your name" maxlength="24"></label>
+              <label class="wb-field">Time limit<select name="minutes"><option>1 minute</option><option selected>3 minutes</option><option>9 minutes</option></select></label>
+            </div>
+            <div class="row"><label class="wb-switch"><input name="heart" type="checkbox" role="switch">Heart Mode</label>
+              <label><input name="audio" type="checkbox" checked> Warning sounds</label>
+              <label class="wb-switch"><input type="checkbox" role="switch" disabled>Pause unavailable</label></div>
+            <div class="row"><button class="wb-button">Apply</button><button type="reset" class="wb-button wb-button--secondary">Reset</button><output aria-live="polite"></output></div>
+          </form>
+          <h3>Validation</h3><label class="wb-field">Starting level<input type="number" min="0" max="9" value="12" required aria-invalid="true" aria-describedby="hint" id="level"><small id="hint">Enter a level from 0 to 9.</small></label>
+        </div>
+      </section>
+      <section id="navigation">
+        <h2>Navigation</h2>
+        <div class="sheet"><h3>Section tabs</h3><p>Use the arrow keys to switch sections. Home and End jump to the first and last tab.</p>
+          <div class="sample">
+            <div class="row" role="tablist" aria-label="Workbench examples">
+              <button type="button" class="section-tab" role="tab" id="t-tools" aria-controls="p-tools" aria-selected="true">My Tools</button>
+              <button type="button" class="section-tab" role="tab" id="t-roms" aria-controls="p-roms" aria-selected="false" tabindex="-1">ROMs</button>
+              <button type="button" class="section-tab" role="tab" id="t-articles" aria-controls="p-articles" aria-selected="false" tabindex="-1">Articles</button>
+            </div>
+            <div id="p-tools" role="tabpanel" tabindex="0" aria-labelledby="t-tools"><a href="index.html#tools-section">Explore tools →</a></div>
+            <div id="p-roms" role="tabpanel" tabindex="0" aria-labelledby="t-roms" hidden><a href="index.html#games-section">Browse the ROM directory →</a></div>
+            <div id="p-articles" role="tabpanel" tabindex="0" aria-labelledby="t-articles" hidden><a href="index.html#articles-section">Read articles →</a></div>
+          </div>
+        </div>
+      </section>
+      <section id="cards">
+        <h2>Cards &amp; filters</h2>
+        <div class="sheet"><h3>ROM directory</h3>
+          <p>Pick any labels and contributors. A card must match at least one choice in each active group.</p>
+          <div id="games-patches-panel"></div>
+          <h3>Label palette</h3><p>VIP is assigned by the curator. Its star marks games that appear first.</p>
+          <div class="game-directory-card"><div class="game-labels" id="badges"></div></div>
+        </div>
+      </section>
+      <section id="feedback">
+        <h2>Status &amp; dialogs</h2>
+        <div class="sheet"><h3>Tool status &amp; devices</h3><div class="card-labels sample">
+          <span class="game-label" data-label="Final">Final</span>
+          <span class="game-label" data-label="Working">Working</span>
+          <span class="game-label" data-label="Beta">Beta</span>
+          <span class="game-label" data-label="Broken">Broken</span>
+          <span class="game-label" data-label="Desktop">Desktop</span>
+          <span class="game-label" data-label="Mobile">Mobile</span>
+        </div>
+        <div class="wb-notice">This is a private draft. Playtesting is still pending.</div>
+        <div class="row"><button type="button" class="wb-button" data-open>Open dialog</button><span>Press Escape to dismiss.</span></div></div>
+      </section>
+      <section id="usage">
+        <h2>Using the system</h2>
+        <div class="sheet">
+          <h3>Start a page</h3><p>Load the shared styles in this order. The paths below are relative to the website root.</p>
+          <pre><code>&lt;link rel="stylesheet" href="assets/styles/general.css"&gt;
+&lt;link rel="stylesheet" href="assets/styles/grid.css"&gt;
+&lt;link rel="stylesheet" href="assets/styles/components.css"&gt;</code></pre>
+          <p>Change colors, type and spacing in <a class="wb-link" href="assets/styles/general.css">general.css</a>. Reusable controls live in <a class="wb-link" href="assets/styles/components.css">components.css</a>. Edit ROM credits and VIP labels in <a class="wb-link" href="assets/data/games-patches.json">games-patches.json</a>.</p>
+          <details><summary>Accessibility checklist</summary><ul><li>Use visible labels and clear keyboard focus.</li><li>Pair color with text, icons or a checked state.</li><li>Check text contrast, keyboard order and narrow screens at 200% zoom.</li><li>Respect reduced motion and provide a way to dismiss dialogs.</li></ul></details>
+          <a class="wb-link" href="#top">Back to top ↑</a>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog class="wb-dialog" aria-labelledby="dialog-title">
+    <h3 id="dialog-title">DM i Tetris</h3>
+    <p>A timed qualification round for the 2025 Danish championship.</p>
+    <form method="dialog" class="row"><button class="wb-button" autofocus>Close</button><a class="wb-link" href="games/DM_i_Tetris/index.html">View game page →</a></form>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <dialog class="wb-dialog" id="copy-fallback" aria-label="Copy manually"><form method="dialog"><label class="wb-field">Copy the selected text<textarea rows="5" readonly></textarea></label><button class="wb-button">Close</button></form></dialog>
+</body>
+</html>

@@ -1,0 +1,101 @@
+/* Reference page layout only. Shared UI lives in general.css, grid.css and components.css. */
+.guide {
+    --bar: 68px;
+    background: #f3f6fa;
+    color: var(--wb-ink);
+    font-size: 1rem;
+    line-height: 1.55;
+}
+.guide::before { display: none; }
+.guide :focus-visible { outline: var(--wb-focus); outline-offset: 3px; }
+.skip { position: fixed; top: -80px; left: 10px; padding: 10px; background: white; z-index: 55; }
+.skip:focus { top: 10px; }
+.mast { position: sticky; top: 0; z-index: 50; background: var(--wb-brand); }
+.mast > div, .guide-layout { width: min(1190px, 93%); margin: auto; }
+.mast > div, .line, .intro { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.mast > div { min-height: var(--bar); }
+.mast a { color: white; font-size: .94rem; font-weight: 500; }
+.mast a:hover { text-decoration: underline; }
+.mast a:focus-visible { outline-color: white; }
+.mast .brand { display: flex; gap: 12px; align-items: center; font: 700 1.14rem var(--wb-heading); }
+.brand img { border-radius: 6px; }
+.guide-layout { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+.contents { position: sticky; top: calc(var(--bar) + 32px); display: grid; max-height: calc(100dvh - var(--bar) - 48px); overflow: auto; padding: 4px; }
+.contents b, .kicker { font: 700 .74rem/1.5 var(--wb-body); text-transform: uppercase; letter-spacing: .13em; color: var(--wb-brand); }
+.contents b { margin: 22px 10px 6px; color: var(--wb-muted); }
+.contents b:first-child { margin-top: 0; }
+.contents a { color: var(--wb-ink); padding: 8px 10px; font-size: .95rem; border-radius: 6px; }
+.contents a:hover { background: #e8edf2; }
+.contents a[aria-current] { color: #174875; background: #dceafb; box-shadow: inset 3px 0 var(--wb-brand); font-weight: 600; }
+.guide main { min-width: 0; padding: 36px 0 76px; }
+.guide h1, .guide h2, .guide h3, .guide p { margin: 0; }
+.guide h1 { font-size: clamp(2.1rem, 4.2vw, 3.35rem); line-height: 1.12; letter-spacing: -.045em; margin: 8px 0 12px; }
+.intro p:last-child { color: var(--wb-muted); font-size: 1.1rem; }
+.intro svg { flex: none; }
+.guide main section { margin-top: 40px; }
+.guide h2 { background: none; color: var(--wb-ink); padding: 0; font-size: 1.5rem; margin-bottom: 12px; }
+.guide h3 { font-size: 1.05rem; line-height: 1.4; }
+.sheet { padding: clamp(16px, 2.2vw, 30px); background: white; border-radius: 14px; border: 1px solid #d6e0ea; box-shadow: 0 3px 6px #19314d06; }
+.sheet > * + *, .wb-dialog > * + *, .sample > * + * { margin-top: 16px; }
+.sheet > h3:not(:first-child) { margin-top: 28px; }
+.sheet p { color: var(--wb-muted); }
+.sheet h3 + p, .sheet .line + p { margin-top: 6px; }
+.guide .caption { font-size: .92rem; margin-top: 16px; }
+.line, .row { flex-wrap: wrap; }
+.row { display: flex; gap: 12px; align-items: center; }
+.row > * { margin-top: 0; }
+.palette { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 117px),1fr)); gap: 12px; }
+.swatch { padding: 0; text-align: left; background: white; border: 1px solid #d6e0ea; border-radius: var(--wb-radius); cursor: pointer; color: inherit; overflow: hidden; font: 600 .95rem var(--wb-body); }
+.swatch:hover { border-color: var(--wb-brand); }
+.swatch i { display: block; height: 82px; background: var(--sample); border-bottom: 1px solid #172b4d12; }
+#neutrals i { height: 46px; }
+.swatch span, .swatch code { display: block; padding: 10px 10px 0; }
+.swatch code { background: none; font-size: .78rem; color: var(--wb-muted); padding: 4px 10px 12px; }
+.guide code { font-family: Consolas, monospace; }
+.sheet code:not(.swatch code, pre code) { background: #edf2f8; padding: 5px 8px; border-radius: var(--wb-radius); font-size: .86rem; }
+.sheet code.round { border-radius: var(--wb-pill); }
+.specimens > div { display: grid; grid-template-columns: 145px 120px minmax(0, 1fr); align-items: center; gap: 10px; padding-bottom: 18px; border-bottom: 1px solid #e1e8ef; }
+.specimens strong { font: 700 2rem var(--wb-heading); }
+.specimens span { font-size: .9rem; }
+.specimens div p { font-size: 1.1rem; color: var(--wb-text); }
+.pixel { font: 1.2rem/1.6 var(--wb-pixel); }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 24px; }
+.split p { margin: 12px 0; }
+#spacing > div { display: grid; grid-template-columns: 134px 48px auto; align-items: center; gap: 6px; margin-top: 8px; font-size: .85rem; }
+#spacing i { height: 14px; background: var(--wb-brand); border-radius: 2px; }
+.states { padding: 6px; gap: 18px; }
+.source { margin-block: 14px 20px; }
+.guide summary { color: var(--wb-brand); font-weight: 600; cursor: pointer; }
+.guide pre { background: var(--wb-ink); color: white; font-size: .86rem; overflow: auto; padding: 16px; border-radius: var(--wb-radius); }
+.guide [role=tabpanel] { padding: 16px; background: #f2f6fa; border-color: var(--wb-tools); }
+#p-roms { border-color: var(--wb-games); }
+#p-articles { border-color: var(--wb-articles); }
+.guide .section-tab[aria-selected=true] { background: var(--wb-brand); }
+.guide .directory-controls { margin-top: 18px; }
+#games-patches-panel { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,196px), 1fr)); gap: 16px; }
+#games-patches-panel .person-card { max-width: 260px; }
+#games-patches-panel .person-summary { padding: 10px; }
+#badges { position: static; gap: 10px; margin-top: 16px; }
+.guide details + a { display: inline-block; }
+#toast:not(:empty) { position: fixed; z-index: 60; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--wb-ink); color: white; padding: 10px 18px; border-radius: var(--wb-radius); }
+#copy-fallback button { margin-top: 12px; }
+@media (max-width: 950px) {
+    .guide-layout { display: block; }
+    .contents { position: static; display: flex; flex-wrap: wrap; padding: 16px 0 0; }
+    .contents b { display: none; }
+    .contents a { padding: 6px 9px; font-size: .88rem; }
+    .guide main { padding-top: 24px; }
+}
+@media (max-width: 650px) {
+    .mast .brand { font-size: .92rem; gap: 6px; }
+    .mast a { font-size: .8rem; }
+    .brand img { width: 24px; height: 24px; }
+    .intro svg { display: none; }
+    .split { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .specimens > div { grid-template-columns: auto 1fr; }
+    .specimens > div > :last-child { grid-column: 1/-1; }
+    .guide main section { margin-top: 26px; }
+    .palette { gap: 8px; }
+    .swatch i { height: 58px; }
+    .line { gap: 2px; }
+}

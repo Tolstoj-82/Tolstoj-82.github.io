@@ -1,27 +1,56 @@
-[
-  {
-    "image": "assets/images/chris-and-triss.png",
-    "name": "Chris & Triss",
-    "description": "A Tetromino-based puzzle and block-stacking game for the original Game Boy, created with EuroChrisKA.",
-    "link": "games/chris-and-triss/index.html"
-  },
-  {
-    "image": "assets/images/ROM.png",
-    "name": "ROM Patches",
-    "description": "Game Boy ROM patches mostly created by Pascal and Tolstoj, with contributions from Kirjava, Ospin, and Toni.",
-    "link": "games/rom-hacks/index.html"
-  },
-  {
-    "image": "articles/danish-championship-2025/images/custom-title.png",
-    "name": "DM i Tetris 2025",
-    "description": "A timed Game Boy Tetris qualification ROM created for the 2025 Danish championship.",
-    "link": "games/DM_i_Tetris/index.html",
-    "detailsKey": "dm-i-tetris"
-  },
-  {
-    "image": "games/gb-puzzle-mode/images/title.png?v=20260909-26",
-    "name": "GB Puzzle Mode",
-    "description": "Two-piece Game Boy Tetris puzzles with ideal solutions, half-credit alternatives, and score-dependent endings.",
-    "link": "games/gb-puzzle-mode/index.html"
-  }
-]
+{
+  "contributorOrder": [
+    "Tolstoj",
+    "Toni",
+    "Pascal",
+    "Ospin",
+    "DLB"
+  ],
+  "games": [
+    {
+      "id": "chris-and-triss",
+      "image": "assets/images/chris-and-triss.png",
+      "name": "Chris & Triss",
+      "description": "A Tetromino-based puzzle and block-stacking game for the original Game Boy, created with EuroChrisKA.",
+      "link": "games/chris-and-triss/index.html",
+      "labels": [
+        "Game"
+      ],
+      "contributors": [
+        "Tolstoj",
+        "EuroChrisKA"
+      ]
+    },
+    {
+      "id": "dm-i-tetris",
+      "image": "games/DM_i_Tetris/images/preview.png",
+      "name": "DM i Tetris 2025",
+      "description": "A timed Game Boy Tetris qualification ROM created for the 2025 Danish championship.",
+      "link": "games/DM_i_Tetris/index.html",
+      "detailsKey": "dm-i-tetris",
+      "labels": [
+        "Tournament"
+      ],
+      "contributors": [
+        "Tolstoj",
+        "Toni",
+        "Anders",
+        "Pascal"
+      ]
+    },
+    {
+      "id": "gb-puzzle-mode",
+      "image": "games/gb-puzzle-mode/images/title.png?v=20260909-26",
+      "name": "GB Puzzle Mode",
+      "description": "Two-piece Game Boy Tetris puzzles with ideal solutions, half-credit alternatives, and score-dependent endings.",
+      "link": "games/gb-puzzle-mode/index.html",
+      "labels": [
+        "Puzzle",
+        "Game"
+      ],
+      "contributors": [
+        "DLB"
+      ]
+    }
+  ]
+}
