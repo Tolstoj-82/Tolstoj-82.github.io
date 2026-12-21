@@ -1,144 +1,90 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="music-Editor.css">
-  <link rel="stylesheet" href="../../assets/styles/mobile-app-warning.css?v=20260727-1">
-  <title>Tolstoj's Music Player</title>
-</head>
-<body data-mobile-warning-app="ASM Music Player">
-    <div class="container">
-        <div class="grid-container">
-            <div class="header-cell">
-                BPM
-                <p>
-                    <input type="number" id="bpm-number" min="50" max="300" value="200" /><br>
-                </p>
-                <p>
-                    <input type="button" id="play-section" value="Play" onclick="playSection()" />
-                </p>
-            </div>
-            <div class="header-cell">
-                Square 1
-                <p>
-                    <select id="sq1-select">
-                        <option value="1">Sine</option>
-                        <option value="2">Square</option>
-                        <option value="3">Sawtooth</option>
-                        <option value="4">Triangle</option>
-                    </select>
-                </p>
-                <div class="volume-control">
-                    <input type="range" min="0" max="100" value="100" class="slider" id="sq1-volume">
-                    <output for="sq1-volume" id="sq1-volumeValue">100</output>
-                </div>
-                <p>
-                    <input type="checkbox" id="sq1-toggle" checked />
-                    <label for="sq1-toggle">Enable</label>
-                </p>
-            </div>
-            <div class="header-cell">
-                Square 2
-                <p>
-                    <select id="sq2-select">
-                        <option value="1">Sine</option>
-                        <option value="2" selected>Square</option>
-                        <option value="3">Sawtooth</option>
-                        <option value="4">Triangle</option>
-                    </select>
-                </p>
-                <div class="volume-control">
-                    <input type="range" min="0" max="100" value="100" class="slider" id="sq2-volume">
-                    <output for="sq2-volume" id="sq2-volumeValue">100</output>
-                </div>
-                <p>
-                    <input type="checkbox" id="sq2-toggle" checked />
-                    <label for="sq2-toggle">Enable</label>
-                </p>
-            </div>
-            <div class="header-cell">
-                Wave
-                <p>
-                    <select id="wave-select">
-                        <option value=""></option>
-                    </select>
-                </p>
-                <div class="volume-control">
-                    <input type="range" min="0" max="100" value="100" class="slider" id="wave-volume">
-                    <output for="wave-volume" id="wave-volumeValue">100</output>
-                </div>
-                <p>
-                    <input type="checkbox" id="wave-toggle" checked />
-                    <label for="wave-toggle">Enable</label>
-                </p>
-            </div>
-            <div class="header-cell">
-                Noise
-                <p>
-                    <select id="noise-select">
-                        <option value=""></option>
-                    </select>
-                </p>
-                <div class="volume-control">
-                    <input type="range" min="0" max="100" value="100" class="slider" id="noise-volume">
-                    <output for="noise-volume" id="noise-volumeValue">100</output>
-                </div>
-                <p>
-                    <input type="checkbox" id="noise-toggle" checked />
-                    <label for="noise-toggle">Enable</label>
-                </p>
-            </div>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Music Editor · Game Boy Tetris</title>
+<link rel="stylesheet" href="music-Editor.css?v=8">
+<header>
+  <a class="brand" href="index.html" aria-label="Music Editor">
+    <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+      <rect width="38" height="38" rx="11" fill="#5745cb"/>
+      <path d="M14 26V13l14-3v13M14 17l14-3" stroke="white" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
+      <g fill="white"><ellipse cx="11" cy="26" rx="4.3" ry="3.5"/><ellipse cx="25" cy="23" rx="4.3" ry="3.5"/></g>
+    </svg>
+    <h1>Music Editor</h1>
+  </a>
+  <span class="subtitle">Game Boy Tetris</span>
+  <button id="new">New song</button>
+  <button id="load">Open .gb</button><input id="rom" type="file" accept=".gb" hidden>
+  <select id="song" aria-label="Song in game file" disabled><option>Song</option></select>
+  <select id="extension" aria-label="Save file extension"><option>.asm</option><option>.s</option></select>
+  <button id="save" class="primary">Save</button>
+</header>
+<main>
+  <section class="transport">
+    <button id="play-section" class="primary" aria-label="Play" title="Play">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path d="M5 2L18 10L5 18Z"/>
+      </svg>
+    </button>
+    <label>Preview speed <select id="speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1½×</option></select></label>
+    <label><input id="repeat" type="checkbox" checked> Repeat</label>
+    <output id="time">0.00 s</output>
+    <span id="source">Standalone preview</span>
+  </section>
+  <p id="status" role="status">Play the example or open a World v1.1 .gb file to use its sound tables. Files stay on this device.</p>
+  <div class="workspace">
+    <section class="tracker">
+      <div id="grid"><table><thead><tr id="channels"><th>#</th></tr></thead><tbody></tbody></table></div>
+    </section>
+    <aside>
+      <section id="editor">
+        <h2 id="selected">Note</h2>
+        <div class="fields">
+          <label>Note length<select id="tempo"></select></label>
+          <label>Frames in slot<input type="number" id="frames" min="1" max="256"></label>
+          <label>Starts at<output id="start"></output></label>
         </div>
-        <div class="sidebar">
-            <textarea id="import-textarea" placeholder="Paste your Song data here..."></textarea>
-            <br>
-            <button id="parse-button" onclick="parseText()">Read data</button>
-            <p>
-                <table style="border: 0px;">
-                    <tr>
-                    <td>Square 1</td>
-                    <td>
-                        <select id="load_Sq1">
-                            <option value="0">---</option>
-                        </select>
-                    </td>
-                    </tr>
-                    <tr>
-                        <td>Square 2</td>
-                        <td>
-                            <select id="load_Sq2">
-                                <option value="0">---</option>
-                            </select>        
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>Wave</td>
-                        <td>
-                            <select id="load_Wave">
-                                <option value="0">---</option>
-                            </select>        
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>Noise</td>
-                        <td>
-                            <select id="load_Noise">
-                                <option value="0">---</option>
-                            </select>        
-                        </td>
-                    </tr>
-                </table>
-            </p>
-            <p>
-                <textarea id="export-textarea"></textarea>
-            </p>
-            <p>
-                <button id="import-button" >&#9664; Import</button>
-            </p>
-        </div>
+        <p>Choose a slot for this note. Editing the frame count changes every note that uses that slot.</p>
+        <label id="loop-label"><input type="checkbox" id="loop"> Loop this channel from here</label>
+        <div class="buttons"><button id="audition">Hear note</button><button id="insert">Insert</button><button id="delete">Delete</button></div>
+      </section>
+      <section>
+        <h2>Assembly</h2>
+        <div class="buttons"><button id="export">Show source</button><button id="open">Open .asm or .s</button><input hidden type="file" id="asmfile" accept=".asm,.s,.inc,.txt"></div>
+        <textarea id="import-textarea" spellcheck="false" aria-label="Assembly source" placeholder="Paste assembly song data or a channel section here"></textarea>
+        <div class="buttons"><select id="target" aria-label="Destination for single section"></select><button id="import-button" class="primary">Import</button></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<dialog id="instrument" aria-labelledby="instrument-title">
+  <h2 id="instrument-title">Channel sound</h2>
+  <label id="scope-label">Apply to <select id="scope"></select></label>
+  <div id="pulse-controls">
+    <label>Sound preset<select id="preset"></select></label>
+    <label>Pulse width<select id="duty">
+      <option>12.5% · Thin</option><option>25% · Bright</option>
+      <option>50% · Full</option><option>75% · Wide</option>
+    </select></label>
+    <label>Starting volume<input type="range" min="0" max="15" id="volume"></label>
+    <output id="volume-value" for="volume"></output>
+    <div class="fields">
+      <label>Volume shape<select id="shape"><option>Steady</option><option>Fade out</option><option>Fade in</option></select></label>
+      <label>Fade speed<select id="pace"></select></label>
     </div>
-<script src="music-Editor.js"></script>
-<script src="../../assets/scripts/mobile-app-warning.js?v=20260727-1"></script>
-</body>
+  </div>
+  <div id="wave-controls">
+    <label>Waveform<select id="waveform"></select></label>
+    <label>Output level<select id="level"><option>Silent</option><option>100%</option><option>50%</option><option>25%</option></select></label>
+    <p id="wave-help">Open a compatible .gb file to hear the original waveforms. The standalone preview uses a triangle wave.</p>
+  </div>
+  <details id="advanced">
+    <summary>Advanced</summary>
+    <label>Instrument bytes ($9D) <input id="params" size="11" maxlength="11" spellcheck="false"></label>
+  </details>
+  <div class="buttons"><button id="preview-sound">Preview</button><button id="cancel-params">Cancel</button><button id="apply-params" class="primary">Apply sound</button></div>
+</dialog>
+<script src="engine.js?v=3"></script>
+<script src="music-Editor.js?v=9"></script>
 </html>

@@ -85,7 +85,11 @@ textarea.name{display:block;resize:none;overflow:hidden;text-align:center;backgr
 .node .handle:active{cursor:grabbing}
 @media(hover:hover){
  .frame-close:not(.over-frame,:hover,:focus-visible){opacity:0}
- .node:not(:hover,:has(:focus-visible),.moving) :is(.more[aria-expanded=false],.handle,.resize-frame){opacity:0}
+ .node:not(:hover,:has(:focus-visible),.moving) :is(.more[aria-expanded=false],.handle){opacity:0}
+ .node:not(:hover,:has(:focus-visible),.moving) .resize-frame{
+  opacity:0;
+  transition:opacity 100ms ease 450ms;
+ }
  .reparent:not(:hover,:focus-visible,.visible,.from-node,.dragging){opacity:0;pointer-events:none}
 }
 footer{position:fixed;bottom:22px;left:22px;right:22px;justify-content:space-between;pointer-events:none}
