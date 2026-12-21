@@ -45,7 +45,9 @@ main.crosshair{cursor:crosshair}
 .reparent:hover,.reparent:focus-visible,.reparent.dragging{background:#5745cb;border-color:white;box-shadow:0 0 0 2px #5745cb,0 0 0 6px #5745cb35}
 .reparent.dragging{cursor:grabbing;opacity:0}
 #links .active-link{stroke:#5745cb;stroke-width:5}
-.connector-hit{pointer-events:stroke}
+.connector-hit{pointer-events:stroke;vector-effect:non-scaling-stroke}
+main:not(.selecting,.picking) .connector-hit{cursor:grab}
+main:has(.reparent.dragging),main:has(.reparent.dragging) .connector-hit{cursor:grabbing}
 main:has(.reparent.dragging) .reparent{pointer-events:none}
 .node.drop-target{outline:4px solid #008565;outline-offset:4px}
 .node.group-target{z-index:3;outline:4px solid #5745cb;outline-offset:3px}
@@ -81,11 +83,12 @@ main:has(.reparent.dragging) .reparent{pointer-events:none}
 #formats{position:absolute;top:100%;right:0;z-index:3;background:white;border:1px solid #dedfe9;box-shadow:0 6px 20px #20224420;padding:5px;border-radius:12px}
 #formats button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px}
 #formats svg{width:19px;height:19px;fill:none;stroke:#5745cb;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.node-actions{position:absolute;top:-21px;right:10px;z-index:1}
+.node-actions{position:absolute;top:50%;right:1px;transform:translateY(-50%);z-index:1}
+.node:has(.title-input) .more,.node.moving .more{visibility:hidden}
 .node:has(.more[aria-expanded=true]),.node.moving{z-index:2}
 .node-actions button{display:grid;place-items:center;width:32px;height:32px;padding:0;color:#404664}
-.node-actions .more,.choices{background:white;border:1px solid #d5d9e7;box-shadow:0 3px 10px #19265521}
-.node-actions .more{display:flex;justify-content:center;align-items:center;gap:4px;width:48px;height:28px;border-radius:8px;margin:auto}
+.choices{background:white;border:1px solid #d5d9e7}
+.node-actions .more{width:20px;height:32px;border-radius:8px;color:inherit;opacity:.72;transition:opacity .15s,background-color .15s}
 .choices{position:fixed;max-height:calc(100dvh - 16px);overflow:auto;padding:5px;border-radius:13px;color:#222843;font:500 15px Outfit,system-ui,sans-serif;box-shadow:0 6px 24px #17244526}
 .node-actions .choices button{display:flex;align-items:center;justify-content:start;padding:8px 12px;gap:10px;width:100%;height:38px;border-radius:8px}
 .choices svg{width:17px;height:17px;flex:none}
@@ -93,7 +96,8 @@ main:has(.reparent.dragging) .reparent{pointer-events:none}
 .node-actions .strike[aria-pressed=true]{background:#eeedf8;color:#5745cb}
 .node-actions .star[aria-pressed=true]{background:#ffdf80;color:#674100}
 .node.highlighted{box-shadow:0 0 0 3px #efa900,0 4px 7px #2830630b}
-.node-actions button:hover,.node-actions .more[aria-expanded=true]{background:#5745cb;color:white}
+.node-actions .choices button:hover{background:#5745cb;color:white}
+.node-actions .more:is(:hover,:focus-visible,[aria-expanded=true]){background:color-mix(in srgb,currentColor 12%,transparent);opacity:1}
 .node-actions .remove:hover,.danger,.danger:hover{background:#bc324a;color:white}
 @media(hover:hover){
  .node:hover .resize-frame{z-index:1}

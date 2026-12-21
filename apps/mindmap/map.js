@@ -346,6 +346,15 @@ function positionGrip(grip,path,x,y,cx,cy,w,h,radius){
  hit.setAttribute('class','connector-hit');
  hit.setAttribute('stroke','transparent');
  hit.setAttribute('stroke-width',18);
+ // Capture on the persistent endpoint, just as when dragging its circle.
+ // Touch already uses the whole line to move a subtree and to pinch.
+ hit.onpointerdown=e=>{
+  if(e.pointerType==='touch'||selecting||picking||!e.isPrimary||e.button!==0)return;
+  e.stopPropagation();
+  e.preventDefault();
+  closeActions();
+  grip.onpointerdown(e);
+ };
  hit.onpointerenter=grip.showEndpoint;
  hit.onpointerleave=grip.hideEndpoint;
  links.append(hit);
@@ -361,10 +370,8 @@ function controls(el,node,parent){
  el.append(actions);
  const more=button(actions,'','',null,'more');
  const dots=vector('svg',{width:18,height:18,'aria-hidden':true});
- for(const cx of [3,9,15])dots.append(vector('circle',{cx,cy:9,r:1.7,fill:'currentColor'}));
- const chevron=vector('svg',{width:12,height:12,viewBox:'0 0 12 12','aria-hidden':true});
- chevron.append(vector('path',{d:'M2 4l4 4 4-4',fill:'none',stroke:'currentColor','stroke-width':1.6}));
- more.append(dots,chevron);
+ for(const cy of [3,9,15])dots.append(vector('circle',{cx:9,cy,r:1.65,fill:'currentColor'}));
+ more.append(dots);
  more.setAttribute('aria-expanded','false');
  choices.popover='manual';
  actions.append(choices);
