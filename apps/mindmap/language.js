@@ -1,5 +1,9 @@
 'use strict';
 const german={
+ 'Save (Ctrl+S)':'Speichern (Strg+S)','Open saved maps (Ctrl+O)':'Mindmaps öffnen (Strg+O)',
+ 'Open saved maps':'Mindmaps öffnen','Save changes?':'Änderungen speichern?',
+ 'Remove ideas?':'Ideen entfernen?', 'Draft saved':'Entwurf gespeichert',
+ 'Saved':'Gespeichert','Click again to edit':'Zum Bearbeiten erneut klicken',
  'Save a copy':'Kopie speichern','Saved maps':'Gespeicherte Mindmaps','Save a copy?':'Kopie speichern?',
  "Don't save":'Nicht speichern','Save this map in your browser before replacing it?':'Diese Mindmap vor dem Ersetzen im Browser speichern?',
  'Copies are stored only in this browser. Export a file before clearing site data.':'Kopien bleiben nur in diesem Browser. Exportiere eine Datei, bevor du die Websitedaten löschst.',

@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mind Mapper</title>
 <link rel="icon" href="map.svg">
-<link rel="stylesheet" href="style.css?v=20261221-13">
+<link rel="stylesheet" href="style.css?v=20261221-18">
 <link rel="stylesheet" href="../../assets/styles/language-switch.css">
 <header>
  <a href="index.html" title="Mind Mapper"><img src="map.svg" width="38" alt="Mind Mapper"></a>
@@ -18,6 +18,8 @@
   <button lang="en" aria-label="English" aria-pressed="true">EN</button>
   <button lang="de" aria-label="Deutsch" aria-pressed="false">DE</button>
  </div>
+ <button id="quickSave" title="Save (Ctrl+S)" aria-label="Save"></button>
+ <button id="quickOpen" title="Open saved maps (Ctrl+O)" aria-label="Open saved maps" aria-haspopup="dialog"></button>
  <button id="selectMode" aria-pressed="false">Select</button>
  <button id="settings" title="Settings" aria-label="Settings" aria-haspopup="dialog">
   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 3-.6 2.1-1.5.9-2.1-.5-2.5 4.3 1.5 1.6v1.7l-1.5 1.6 2.5 4.3 2.1-.5 1.5.9.6 2.1h5l.6-2.1 1.5-.9 2.1.5 2.5-4.3-1.5-1.6v-1.7l1.5-1.6-2.5-4.3-2.1.5-1.5-.9L14.5 3Z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -61,12 +63,13 @@
  <div id="world"><svg id="links" aria-hidden="true"></svg></div>
  <div id="marquee" hidden aria-hidden="true"></div>
 </main>
-<div id="tip" role="tooltip" hidden></div>
+
 <section id="selection" hidden>
  <span id="count" aria-live="polite"></span>
  <button id="editMany" class="primary">Edit selection</button>
  <button id="frameNodes">Group nodes</button>
  <button id="unframe" hidden>Ungroup</button>
+ <button id="removeMany">Remove</button>
  <button id="clear" aria-label="Clear selection">×</button>
 </section>
 <footer>
@@ -174,14 +177,14 @@
  </form>
 </dialog>
 <dialog id="savePrompt" aria-labelledby="saveHeading">
- <h2 id="saveHeading">Save a copy?</h2>
+ <h2 id="saveHeading">Save changes?</h2>
  <strong id="currentTitle"></strong>
  <p>Save this map in your browser before replacing it?</p>
  <p id="saveError" role="alert" hidden></p>
  <div class="actions">
   <button id="cancelSwitch">Cancel</button>
   <button id="skipSave">Don't save</button>
-  <button id="keepMap" class="primary">Save a copy</button>
+  <button id="keepMap" class="primary">Save</button>
  </div>
 </dialog>
 <dialog id="savedMaps" aria-labelledby="savedHeading">
@@ -190,6 +193,6 @@
  <div id="localList"></div>
  <div class="actions"><button id="closeLocal">Close</button></div>
 </dialog>
-<script src="language.js?v=20261221-1"></script>
-<script src="map.js?v=20261221-11"></script>
+<script src="language.js?v=20261221-18"></script>
+<script src="map.js?v=20261221-18"></script>
 </html>
