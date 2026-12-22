@@ -4,10 +4,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
 <title>GB ASM Music Editor</title>
-<link rel="stylesheet" href="music-Editor.css?v=37">
+<link rel="stylesheet" href="music-Editor.css?v=38">
 <link rel="stylesheet" href="../trep/assembly.css">
 <link rel="stylesheet" href="../trep/editor-tooltip.css">
-<script defer src="../trep/editor-tooltip.js"></script>
+<script defer src="../trep/editor-tooltip.js?v=2"></script>
 <body>
 <script>if(parent!==window&&location.search==='?trep')document.body.hidden=true;</script>
 <header>
@@ -81,6 +81,7 @@
       <div class="buttons view-bar" role="group" aria-label="Music view">
         <button id="sequence-view" aria-pressed="true">Tracker</button>
         <button id="roll-view" aria-pressed="false">Piano roll</button>
+        <button id="note-sound" hidden>Note sound</button>
         <div class="roll-tools" role="group" aria-label="Edit history">
           <button id="undo-note" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
           <button id="redo-note" aria-label="Redo" title="Redo (Ctrl/Cmd+Shift+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l6 6-6 6m6-6H10a6 6 0 0 0-6 6v2"/></svg></button>
@@ -160,21 +161,23 @@
   </details>
     </div>
   </div>
+  <p id="sound-export" hidden>These notes need extra instrument commands. Export the song as assembly to keep this change.</p>
   <div class="sound-actions">
     <button id="preview-sound" title="Play sound" aria-label="Play sound"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M5 2L18 10L5 18Z"/></svg></button>
     <select id="test-pitch" aria-label="Preview pitch"><option value="">From sequence</option><option value="26">C3</option><option value="50">C4</option><option value="74">C5</option></select>
+    <button id="inherit-sound" hidden>Use channel sound</button>
     <button id="cancel-params">Cancel</button><button id="apply-params" class="primary">Apply sound</button>
   </div>
 </dialog>
 <script src="audio-layout.js?v=2"></script>
 <script src="engine.js?v=9"></script>
-<script src="piano-roll.js?v=20"></script>
+<script src="piano-roll.js?v=21"></script>
 <script src="../trep/editor-dialog.js?v=3"></script>
-<script src="music-Editor.js?v=40"></script>
+<script src="music-Editor.js?v=41"></script>
 <script src="rom-effects.js?v=5"></script>
 <script src="../trep/assembly.js"></script>
 <script src="effects.js?v=10"></script>
 <script src="session.js?v=9"></script>
-<script src="trep-patches.js"></script>
+<script src="trep-patches.js?v=2"></script>
 <script src="trep-view.js?v=20261223-13"></script>
 </html>

@@ -16,7 +16,7 @@
     const target=event.target;
     if(owner?.contains(target))return;
     hide();
-    if(target.closest('.info-tooltip'))return;
+    if(target.closest('.info-tooltip,.roll-note'))return;
     const el=target.closest('[title],button[aria-label],input[type=range][aria-label],select[aria-label]');
     if(!el || el.matches('option,svg,title'))return;
     const text=el.title || el.getAttribute('aria-label');

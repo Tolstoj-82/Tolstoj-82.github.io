@@ -322,3 +322,11 @@ html:has(#effects:not([hidden])){scrollbar-gutter:stable}
   #channel-strip button{height:34px;width:30px}
 }
 @media(max-width:380px){#channel-strip svg{display:none}}
+
+.roll-note[data-sound="0"]{--tone:#a0225c;--tint:#ffd3e7}
+.roll-note[data-sound="1"]{--tone:#006778;--tint:#a7eff5}
+.roll-note[data-sound="2"]{--tone:#8b360f;--tint:#ffc6a5}
+.roll-note[data-sound="3"]{--tone:#465d0b;--tint:#def49c}
+.roll-note[data-sound="4"]{--tone:#563caa;--tint:#e2d6ff}
+#sound-export{margin:0;padding:10px 22px;background:#fff2cf;color:#694300;font-size:14px}
+#inherit-sound{color:#215e99}

@@ -61,10 +61,10 @@ function trepAudioPatch(fx){
       }
     });
   }else{
-    const original=M.songAt(engine,romSong);
+    const original=M.songAt(engine,romSong),compiled=compiledSong();
     requireFit(original.times.every((v,i)=>v===song.times[i]));
     original.tracks.forEach((track,c)=>{
-      const edited=song.tracks[c];
+      const edited=compiled.tracks[c];
       requireFit(track.loop===edited.loop&&track.events.length===edited.events.length);
       track.events.forEach((e,i)=>{
         const next=edited.events[i];
@@ -83,9 +83,9 @@ function trepAudioPatch(fx){
     });
     const result=M.songAt(trial,romSong);
     result.tracks.forEach((t,c)=>{
-      requireFit(t.events.length===song.tracks[c].events.length&&t.loop===song.tracks[c].loop);
+      requireFit(t.events.length===compiled.tracks[c].events.length&&t.loop===compiled.tracks[c].loop);
       t.events.forEach((e,i)=>{
-        const expected=song.tracks[c].events[i];
+        const expected=compiled.tracks[c].events[i];
         if(e.code!==expected.code||e.tempo!==expected.tempo||
             String(instrument(e,null))!==String(instrument(expected,null)))repeated++;
       });

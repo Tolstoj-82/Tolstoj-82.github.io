@@ -42,7 +42,7 @@ function current(){return song.tracks[channel];}
 function paramsAtRow(){
   let params=initial(channel);
   for(let i=0;i<=row;i++)params=instrument(current().events[i],params);
-  return params;
+  return current().events[row]?.noteSound??params;
 }
 function noteCodes(c){
   return c===3?[1,6,11,16]:[1,...Array.from({length:72},(_,k)=>2*k+2)];
@@ -271,18 +271,58 @@ function drawSound(c,bytes,step=null,data=null){
   $((step?'fx':'sound')+'-fill').setAttribute('d',path+(wave?'V50H0Z':'V100H0Z'));
 }
 
-function openSound(c){
+// Keep overrides attached to notes while editing. Emit the driver's persistent
+// instrument command only where the desired sound actually changes.
+function soundTrack(track,c){
+  if(!track.events.some(e=>e.noteSound))return track;
+  let base=initial(c),active=base;
+  const events=track.events.map((e,i)=>{
+    const original=instrument(e,null);
+    base=original??base;
+    const desired=e.code===1?base:e.noteSound??base;
+    const needsReset=i===track.loop && !original && !!track.events.at(-1)?.noteSound;
+    if(!needsReset && String(desired)===String(original??active)){
+      active=desired;
+      return e;
+    }
+    active=desired;
+    const prefix=e.prefix.slice();
+    if(original){
+      let last=0;
+      while(prefix[last+4]===157)last+=4;
+      prefix.splice(last+1,3,...desired);
+    }else prefix.unshift(157,...desired);
+    return {...e,prefix};
+  });
+  return {...track,events};
+}
+function compiledSong(){
+  return {...song,tracks:song.tracks.map(soundTrack)};
+}
+$('note-sound').onclick=()=>openSound(channel,true);
+function openSound(c,notesOnly=false){
   stop();
   const track=song.tracks[c],events=track.events;
   const scope=$('scope'),params=$('params');
+  const indices=notesOnly?roll.selectedNotes():[];
+  if(notesOnly&&!indices.length)return;
+  const picked=new Set(indices);
+  let base=initial(c);
+  const bases=events.map(e=>base=instrument(e,base));
+  $('inherit-sound').hidden=!notesOnly;
+  $('sound-export').hidden=true;
   const starts=events.flatMap((e,i)=>i===0||instrument(e,null)?[i]:[]);
-  $('instrument-title').textContent=titles[c]+' sound';
+  $('instrument-title').textContent=notesOnly?(indices.length===1?'Note sound':'Sound for '+indices.length+' notes'):titles[c]+' sound';
   $('advanced').open=false;
   $('wave-controls').hidden=c!==2;
   $('pulse-controls').hidden=c===2;
   let bytes;
   function syncControls(updateText=true){
     params.setCustomValidity('');
+    if(notesOnly && window.applyTrepSong && romSong){
+      const trial={...track,events:events.map((e,i)=>picked.has(i)?{...e,noteSound:String(bytes)===String(bases[i])?null:bytes}:e)};
+      $('sound-export').hidden=soundTrack(trial,c).events.every((e,i)=>e.prefix.length===events[i].prefix.length);
+    }
     drawSound(c,bytes);
     if(updateText)params.value=bytes.map(v=>M.hex(v).slice(1)).join(' ');
     if(c===2){
@@ -320,7 +360,7 @@ function openSound(c){
   };
   $('level').onchange=()=>{bytes[2]=(bytes[2]&0x9f)|($('level').selectedIndex<<5);syncControls();};
   scope.replaceChildren(new Option('Entire channel','all'));
-  $('scope-label').hidden=starts.length<2;
+  $('scope-label').hidden=notesOnly||starts.length<2;
   if(starts.length>1){
     starts.forEach((start,k)=>{
       scope.add(new Option('Events '+(start+1)+' to '+(starts[k+1]??events.length),start));
@@ -329,7 +369,8 @@ function openSound(c){
   }
   scope.onchange=()=>{
     const e=events[Number(scope.value)||0];
-    bytes=[...(e?instrument(e,initial(c)):track.defaults??initial(c))];
+    const first=indices[0];
+    bytes=notesOnly?[...(events[first].noteSound??bases[first])]:[...(e?instrument(e,initial(c)):track.defaults??initial(c))];
     syncControls();
   };
   scope.onchange();
@@ -352,7 +393,7 @@ function openSound(c){
     s.tracks.forEach((t,index)=>{
       if(index===3||(index===2)!==(c===2))return;
       for(const event of t.events){
-        const data=instrument(event,null);
+        const data=event.noteSound??instrument(event,null);
         if(!data)continue;
         const key=data.join(',');
         if(!bank.has(key))bank.set(key,{data,labels:new Set()});
@@ -407,17 +448,31 @@ function openSound(c){
     stop();
     try{
       audio();
-      const start=Number(scope.value)||0;
+      const start=indices[0]??(Number(scope.value)||0);
       const note=+$("test-pitch").value?{code:+$("test-pitch").value}:events.slice(start).find(e=>e.code!==1)??{code:50};
       tone(c,note,bytes,context.currentTime,1.25,true);
       updateTransport();
     }catch(e){report(e);}
   };
+  function setNotes(value){
+    for(const i of indices){
+      if(value && String(value)!==String(bases[i]))events[i].noteSound=value.slice();
+      else delete events[i].noteSound;
+    }
+    $('instrument').close();
+    changed();
+  }
+  $('inherit-sound').onclick=()=>setNotes(null);
   $('apply-params').onclick=()=>{
     if(!valid())return;
+    if(notesOnly)return setNotes(bytes);
     const targets=scope.value==='all'?starts:[Number(scope.value)];
     if(scope.value==='all')track.defaults=bytes;
-    for(const i of targets)events[i].prefix=[157,...bytes,160+events[i].tempo];
+    for(const i of targets){
+      events[i].prefix=[157,...bytes,160+events[i].tempo];
+      const end=starts[starts.indexOf(i)+1]??events.length;
+      for(let j=i;j<end;j++)delete events[j].noteSound;
+    }
     $('instrument').close();
     changed();
   };
@@ -532,7 +587,7 @@ $('import-button').onclick=async()=>{
 };
 function exportSong(save){
   if(!song.tracks.some(t=>t.events.length)){message('Add a note first.',true);return;}
-  const text=M.encode(song);
+  const text=M.encode(compiledSong());
   if(!save){source.value=text;message('Assembly updated from the grid.');return;}
   downloadAssembly('EditorSong',text);
   cleanSong=checkpoint.data;dirty=false;message('Exported EditorSong'+$('extension').value+'.');
@@ -723,7 +778,7 @@ function schedule(held=false){
       v.params=instrument(e,v.params);
       const seconds=duration(e)/M.fps/speed;
       if(v.next+seconds>now){
-        tone(c,e,v.params,v.next,seconds);
+        tone(c,e,e.noteSound??v.params,v.next,seconds);
         v.pending.push({time:v.next,index:v.i});
       }
       v.next+=seconds;

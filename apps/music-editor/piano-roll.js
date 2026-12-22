@@ -187,13 +187,19 @@ function createPianoRoll(){
     selected=new Set(indices.map(i=>current().events[i]).filter(Boolean));
     anchor=origin;
   }
+  function selectedNotes(){
+    return current().events.flatMap((e,i)=>e.code!==1&&selected.has(e)?[i]:[]);
+  }
   function mark(){
+    $('note-sound').hidden=channel===3||$('roll').hidden;
+    $('note-sound').disabled=!selectedNotes().length;
     const events=current().events;
     if(!selected.has(events[row])||!events[row]){
       const picking=multi.getAttribute('aria-pressed')==='true';
       selected=new Set(picking||!events[row]?[]:[events[row]]);
       anchor=row;
     }
+    $('note-sound').disabled=!selectedNotes().length;
     blocks.forEach((b,j)=>b.setAttribute('aria-pressed',selected.has(events[j])));
     rememberSelection(events.flatMap((e,j)=>selected.has(e)?[j]:[]),anchor);
     if(current().events[row]?.code===0xa4&&!pitch.querySelector('option[value="164"]'))
@@ -376,12 +382,13 @@ function createPianoRoll(){
     if(dx>0)while(to+1<events.length&&frame>=starts[to+1]+duration(events[to+1])/2-length)to++;
     else while(to>0&&frame<=starts[to-1]+duration(events[to-1])/2)to--;
     if(to===i)return false;
-    const step=Math.sign(to-i),{code,tempo}=note;
+    const step=Math.sign(to-i),{code,tempo,noteSound}=note;
     for(let j=i;j!==to;j+=step){
       events[j].code=events[j+step].code;
       events[j].tempo=events[j+step].tempo;
+      events[j].noteSound=events[j+step].noteSound;
     }
-    Object.assign(events[to],{code,tempo});
+    Object.assign(events[to],{code,tempo,noteSound});
     row=to;
     return true;
   }
@@ -391,7 +398,7 @@ function createPianoRoll(){
     const first=indices[0],last=indices.at(-1);
     // Move selected notes through sequence slots without moving loop or instrument commands.
     if(!delta)return false;
-    const data=events.map(({code,tempo})=>({code,tempo}));
+    const data=events.map(({code,tempo,noteSound})=>({code,tempo,noteSound}));
     const others=data.filter((_,j)=>!selected.has(events[j]));
     const offsets=[0];
     for(const note of others)offsets.push(offsets.at(-1)+duration(note));
@@ -412,7 +419,7 @@ function createPianoRoll(){
       if(!slots?.length||events.length+slots.length>4096)return false;
       for(const tempo of slots){
         events.push({code:1,tempo,prefix:[]});
-        others.push({code:1,tempo});
+        others.push({code:1,tempo,noteSound:undefined});
       }
       shift=slots.length;
     }
@@ -440,7 +447,7 @@ function createPianoRoll(){
     if(track.events.length>=4096){message('This channel can hold up to 4096 events.',true);return;}
     const tempo=song.times.indexOf(duration(note)-cut);
     note.tempo=song.times.indexOf(cut);
-    track.events.splice(i+1,0,{code:note.code,tempo,prefix:[]});
+    track.events.splice(i+1,0,{code:note.code,tempo,noteSound:note.noteSound,prefix:[]});
     if(track.loop!==null&&track.loop>i)track.loop++;
     selected.clear();
     row=i+1;
@@ -450,11 +457,11 @@ function createPianoRoll(){
   function bind(block,i){
     const choose=()=>{select(channel,i);mark();};
     const event=current().events[i];
-    block.title+='\nCtrl/Cmd-click to select, Shift-click for a range, right-click to delete';
     function erase(){
       if(event.code===1)return;
       select(channel,i);
       event.code=1;
+      delete event.noteSound;
       selected.clear();
       changed();
     }
@@ -683,18 +690,23 @@ function createPianoRoll(){
       }
       (c===3?noise:frag).append(layer);
     });
+    const colors=new Map();
     track.events.forEach((e,i)=>{
       const name=sound(channel,e.code);
       const block=part('button','roll-note',name);
-      block.title=beats?name+', beat '+(1+units(starts[i]))+', '+units(duration(e))+' beats':name+', frame '+starts[i]+', '+duration(e)+' frames';
-      block.setAttribute('aria-label',block.title);
+      const description=beats?name+', beat '+(1+units(starts[i]))+', '+units(duration(e))+' beats':name+', frame '+starts[i]+', '+duration(e)+' frames';
+      block.setAttribute('aria-label',description+(track.loop===i?', loop start':'')+(e.noteSound?', custom sound':''));
+      if(e.noteSound && e.code!==1){
+        const key=e.noteSound.join(',');
+        if(!colors.has(key))colors.set(key,colors.size);
+        block.dataset.sound=colors.get(key)%5;
+      }
       block.style.left=keys+starts[i]*scale+'px';
       block.style.top=(e.code===1?1:((channel===3?2:3)+codes.indexOf(M.keyCode(e.code)))*height+1)+'px';
       block.style.width=Math.max(1,duration(e)*scale-1)+'px';
       if(e.code===1)block.classList.add('rest');
       if(track.loop===i){
         block.classList.add('loop');
-        block.title+=' (loop start)';
       }
       bind(block,i);
       blocks.push(block);
@@ -722,7 +734,7 @@ function createPianoRoll(){
     $('grid').hidden=show;
     $('editor').hidden=show;
     $('beat-setting').hidden=!show||unit.value!=='beats';
-    for(const id of ['roll','roll-zoom','scale-label','roll-unit','roll-tools'])$(id).hidden=!show;
+    for(const id of ['roll','note-sound','roll-zoom','scale-label','roll-unit','roll-tools'])$(id).hidden=!show;
     $('sequence-view').setAttribute('aria-pressed',String(!show));
     $('roll-view').setAttribute('aria-pressed',String(show));
     if(show){draw();center();}
@@ -756,5 +768,5 @@ function createPianoRoll(){
     if(x<viewport.scrollLeft||x>viewport.scrollLeft+viewport.clientWidth-keys-4)
       viewport.scrollLeft=x-12;
   }
-  return {restoreSelection,detectScale,draw,center,tick,seek,get start(){return startFrame;},reset(){if(line)line.hidden=true;}};
+  return {selectedNotes,restoreSelection,detectScale,draw,center,tick,seek,get start(){return startFrame;},reset(){if(line)line.hidden=true;}};
 }
