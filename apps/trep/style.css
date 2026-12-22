@@ -334,12 +334,7 @@ a:hover {
 .asm-line:hover { background:rgba(130,170,255,.12) }
 
 
-.asm-label { display:block;color:#7FDBCA;font-weight:700 }
-.asm-address { color:#667788 }
-.asm-mnemonic { color:#82AAFF;font-weight:700 }
-.asm-register { color:#F78C6C }
-.asm-number { color:#C3E88D }
-.asm-comment { color:#718096;font-style:italic }
+.assembly-code-output .asm-label { display:block }
 
 .table-wrapper {
   width:100%;

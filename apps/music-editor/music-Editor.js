@@ -132,11 +132,33 @@ function changed(preview){
   stop(preview);dirty=true;render();
   message('');
 }
-function discard(){return !dirty||confirm('Replace the current grid? Unsaved edits will be lost.');}
-function replace(s,c=0,detect=true){
-  stop();roll.seek(0);song=s;row=0;channel=c;dirty=false;
+async function canLeaveSong(switching=false){
+  if(!dirty)return true;
+  const apply=window.applyTrepSong;
+  const action=apply?'Apply to ROM':'Export';
+  const choice=await editorDialog('Unsaved changes',
+    switching?'What would you like to do with your edits to '+M.songTitle(engine,romSong)+'?':
+      'What would you like to do with your current edits?',
+    action+(switching?' and switch':' and continue'),
+    switching?'Discard and switch':'Discard and continue',Boolean(apply));
+  if(choice==='discard')return true;
+  if(choice!=='accepted')return false;
+  try{
+    if(apply)return await apply();
+    exportSong(true);
+    return !dirty;
+  }catch(error){report(error);return false;}
+}
+function firstNote(track){
+  return track.events.findIndex(event=>event.code!==1);
+}
+function replace(s,c,detect=true){
+  stop();roll.seek(0);song=s;dirty=false;
+  channel=c??Math.max(0,s.tracks.findIndex(track=>firstNote(track)>=0));
+  row=Math.max(0,firstNote(current()));
   if(detect)roll.detectScale();
   render();roll.center();
+  $('roll-channel').dispatchEvent(new Event('channelready'));
 }
 function changeTempo(){
   const e=current().events[row],index=Number($('tempo').value);
@@ -325,7 +347,7 @@ $('delete').onclick=()=>{
   changed();
 };
 $('loop').onchange=()=>{current().loop=$('loop').checked?row:null;changed();};
-$('new').onclick=()=>{if(discard()){replace(M.empty());message('');}};
+$('new').onclick=async()=>{if(await canLeaveSong()){replace(M.empty());message('');}};
 $('load').onclick=()=>$('rom').click();
 let romSong=0;
 function loadRom(next,filename,selected=0){
@@ -334,7 +356,7 @@ function loadRom(next,filename,selected=0){
     try{M.songAt(next,n);options.push(n);}catch(error){failures.set(n,error.message);}
   }
   if(!options.length&&!readRomEffects(next).length)throw Error('No readable songs found. Check the game revision.');
-  if(!selected&&!discard())return false;
+
   engine=next;
   waves.clear();
   next.waves.forEach((addr,i)=>waves.set(addr,['Default','Alternate','Four lines','Game over'][i]));
@@ -366,16 +388,20 @@ $('rom').onchange=async()=>{
       for(const [key,value] of Object.entries(settings.audio??{}))layout[key]=symbols.get(value)??value;
     }
     const next=M.tables(new Uint8Array(await file.slice(0,32768).arrayBuffer()),layout);
+    if(!await canLeaveSong())return;
     const count=loadRom(next,file.name);
-    if(count===false)return;
+
     if(!count){replace(M.empty());$('fx-mode').click();message('No compatible songs. Sound effects loaded.');return;}
     replace(M.songAt(engine,romSong));
     message(count+' of 17 songs readable.');
   }catch(e){report(e);}
 };
-$('song').onchange=()=>{
-  if(!discard()){$('song').value=romSong;return;}
-  romSong=Number($('song').value);
+$('song').onchange=async()=>{
+  const next=Number($('song').value);
+  $('song').value=romSong;
+  if(!await canLeaveSong(true))return;
+  romSong=next;
+  $('song').value=next;
   replace(M.songAt(engine,romSong));message('Loaded '+M.songTitle(engine,romSong));
 };
 const source=$('import-textarea');
@@ -389,16 +415,16 @@ $('asmfile').onchange=async()=>{
     message('Source loaded.');
   }catch(e){report(e);}
 };
-$('import-button').onclick=()=>{
+$('import-button').onclick=async()=>{
   try{
     const c=Number($('target').value),next=M.parse(source.value,engine,c);
     if(next.section){
-      if(song.tracks[c].events.length&&!confirm('Replace '+titles[c]+' with this section?'))return;
+      if(song.tracks[c].events.length&&!await editorDialog('Replace '+titles[c]+'?', 'This section will replace the notes in this channel.', 'Replace'))return;
       const first=next.tracks[c].events[0];
       if(c!==3&&!instrument(first,null))first.prefix.unshift(157,...initial(c));
       song.tracks[c]=next.tracks[c];channel=c;row=0;roll.detectScale();changed();
       message('Section imported into '+titles[c]+'.');
-    }else if(discard()){replace(next);message('Song imported.');}
+    }else if(await canLeaveSong()){replace(next);message('Song imported.');}
   }catch(e){report(e);}
 };
 function exportSong(save){
@@ -412,6 +438,7 @@ function downloadAssembly(name,text){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
   a.download=name+$('extension').value;
+  window.dispatchEvent(new CustomEvent('assemblydownload',{detail:a.download}));
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 
 }

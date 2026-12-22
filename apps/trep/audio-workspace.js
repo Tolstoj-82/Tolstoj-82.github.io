@@ -52,7 +52,11 @@
     document.body.append(frame);
   }
 
-  function applyAudio({data:{changes,notice}}){
+  async function applyAudio({data:{changes,notice,label,exported}}){
+    if(exported){
+      addToLog(label+' exported as "'+exported+'"');
+      return;
+    }
     if(!Array.isArray(changes)||!changes.length)return;
     const edits=[];
     for(const [offset,before,after] of changes){
@@ -67,14 +71,18 @@
       }
       edits.push([cell,after.toString(16).padStart(2,'0').toUpperCase()]);
     }
-    if(!confirm('Apply '+edits.length+' audio byte(s) to the working ROM? '+notice))return;
+    const sender=port;
+    if(!await editorDialog('Apply audio changes?',label+' will change '+edits.length+
+      (edits.length===1?' byte':' bytes')+' in the working ROM. '+notice,'Apply to ROM') || port!==sender){
+      sender.postMessage({cancelled:true});
+      return;
+    }
     for(const [cell,value] of edits){
       cell.textContent=value;
       cell.dataset.previousValue=value;
       cell.classList.add('edited');
     }
-    updateChecksums(false);
-    addToLog('Audio edits applied at '+edits.map(([cell])=>'$'+cell.id).join(', '));
+    logRomEdit(label+' applied to ROM');
     port.postMessage({applied:changes});
   }
 

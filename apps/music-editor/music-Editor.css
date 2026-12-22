@@ -95,7 +95,7 @@ nav.buttons button[aria-pressed=true],nav.buttons button:hover:not(:disabled){co
 #effects{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,390px),1fr));gap:16px}
 #effects section{min-width:0}
 #effects .fields{margin:16px 0}
-#fx-source{height:45vh}
+#fx-source{height:45vh;overflow:auto;resize:vertical;margin:10px 0 0;padding:8px 11px;border:1px solid #c9d8e5;border-radius:8px}
 #sound-search{border-radius:8px;padding:8px 11px;border:1px solid #c9d8e5}
 #instrument #sound-list{max-height:124px;overflow:auto;margin-top:8px}
 #sound-list button{padding:6px;white-space:normal;overflow-wrap:anywhere}
@@ -172,3 +172,21 @@ html:has(#effects:not([hidden])){scrollbar-gutter:stable}
 .roll-marker{position:absolute;inset:var(--lane) auto 0 0;width:2px;background:#007dcc;pointer-events:none;z-index:2}
 .roll-handle{position:absolute;bottom:0;transform:translateX(-50%);border:7px solid transparent;border-top:9px solid #007dcc;border-bottom:0}
 .roll-note.moving{z-index:2;cursor:grabbing}
+
+.unsaved-dialog{width:min(464px,94vw);padding:26px;box-shadow:0 12px 48px #102e5340}
+.unsaved-dialog::backdrop{background:#10294470;backdrop-filter:blur(3px)}
+.unsaved-dialog svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.unsaved-dialog>svg{width:42px;height:42px;padding:10px;border-radius:12px;background:#e4f3ff;color:#165b98;vertical-align:middle;margin-right:12px}
+.unsaved-dialog>b{font-size:21px;vertical-align:middle}
+.unsaved-dialog p{margin:16px 0 22px;line-height:1.45;color:#455972}
+.unsaved-dialog .buttons{display:grid;grid-template-columns:1fr 1.18fr;gap:10px}
+.unsaved-dialog button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:15px;white-space:normal}
+.unsaved-dialog button:focus-visible{outline:2px solid #1973b8;outline-offset:2px}
+.unsaved-dialog button:nth-child(2){color:#a02f3a;border-color:#eccbd0}
+.unsaved-dialog button:nth-child(2):hover{background:#fff1f2}
+.unsaved-dialog .primary{grid-column:1/-1}
+@media(max-width:440px){
+  .unsaved-dialog{padding:18px}
+  .unsaved-dialog .buttons{grid-template-columns:1fr}
+  .unsaved-dialog>b{font-size:18px}
+}

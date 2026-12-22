@@ -101,19 +101,7 @@ function buildCodeRoutines(bytes, symbols) {
   }));
 }
 
-function escapeAssembly(text) {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
 
-function highlightAssemblyInstruction(text) {
-  const escaped = escapeAssembly(text);
-  const split = escaped.match(/^(\S+)(.*)$/);
-  if (!split) return escaped;
-  let operands = split[2]
-    .replace(/(\$[0-9A-F]+)/g, '<span class="asm-number">$1</span>')
-    .replace(/\b(af|bc|de|hl|sp|a|b|c|d|e|h|l|nz|nc|z)\b/gi, '<span class="asm-register">$1</span>');
-  return `<span class="asm-mnemonic">${split[1]}</span>${operands}`;
-}
 
 function displayScopedLabel(label, routineScopes) {
   for (const scope of routineScopes) {

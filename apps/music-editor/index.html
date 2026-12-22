@@ -4,7 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
 <title>GB ASM Music Editor</title>
-<link rel="stylesheet" href="music-Editor.css?v=23">
+<link rel="stylesheet" href="music-Editor.css?v=26">
+<link rel="stylesheet" href="../trep/assembly.css">
 <body>
 <script>if(parent!==window&&location.search==='?trep')document.body.hidden=true;</script>
 <header>
@@ -45,7 +46,7 @@
     </section>
     <section>
       <h2>Register writes</h2>
-      <output id="fx-duration"></output><textarea id="fx-source" aria-label="Effect assembly" readonly></textarea>
+      <output id="fx-duration"></output><pre id="fx-source" tabindex="0" aria-label="Effect assembly"></pre>
     </section>
   </div>
   <div id="music-workspace">
@@ -129,11 +130,13 @@
 </dialog>
 <script src="audio-layout.js?v=2"></script>
 <script src="engine.js?v=9"></script>
-<script src="piano-roll.js?v=8"></script>
-<script src="music-Editor.js?v=24"></script>
+<script src="piano-roll.js?v=9"></script>
+<script src="../trep/editor-dialog.js?v=3"></script>
+<script src="music-Editor.js?v=29"></script>
 <script src="rom-effects.js?v=5"></script>
-<script src="effects.js?v=5"></script>
+<script src="../trep/assembly.js"></script>
+<script src="effects.js?v=6"></script>
 <script src="session.js?v=5"></script>
 <script src="trep-patches.js"></script>
-<script src="trep-view.js?v=20261223-3"></script>
+<script src="trep-view.js?v=20261223-7"></script>
 </html>

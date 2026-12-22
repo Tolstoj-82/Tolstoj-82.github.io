@@ -201,13 +201,21 @@ const effectEditor=(()=>{
     code.unshift('    xor a','    ldh ['+M.hex(0xff00+[18,23,26,33][c],4)+'], a','    ret');
     drafts.set(selected,{steps,channel:channel.selectedIndex,wave:wave.selectedIndex});
     $('fx-duration').textContent='Stop at frame '+frame+' ('+Math.round(frame*1000/M.fps)+' ms)';
-    $('fx-source').value=checks.concat(code).join('\n')+'\n';
+    const source=checks.concat(code).join('\n')+'\n';
+    const output=$('fx-source');
+    if(output.textContent!==source)output.innerHTML=highlightAssemblySource(source);
   }
   $('fx-play').onclick=()=>{
     if(sources.size){stop();return;}
     audio();compile(context.currentTime+.03);updateTransport();
   };
-  $('fx-save').onclick=()=>downloadAssembly('PlayEffect',$('fx-source').value);
+  $('fx-source').onkeydown=event=>{
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='a'){
+      event.preventDefault();
+      window.getSelection().selectAllChildren(event.currentTarget);
+    }
+  };
+  $('fx-save').onclick=()=>downloadAssembly('PlayEffect',$('fx-source').textContent);
   picker.onchange();
   return {
     loadRom,

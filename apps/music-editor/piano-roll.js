@@ -459,7 +459,7 @@ function createPianoRoll(){
   }
   $('sequence-view').onclick=()=>view(false);
   $('roll-view').onclick=()=>view(true);
-  picker.onchange=()=>{select(+picker.value,0);draw();center();};
+  picker.onchange=()=>{select(+picker.value,Math.max(0,firstNote(song.tracks[+picker.value])));draw();center();};
   pitch.onchange=()=>{if(pitch.value){edit(+pitch.value);center();}};
   zoom.oninput=()=>{
     const frame=viewport.scrollLeft/scale;

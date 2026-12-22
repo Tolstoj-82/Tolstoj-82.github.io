@@ -71,7 +71,7 @@ function ggCodeToAddr(input){
       e_applyCode.removeAttribute("title");
 
     } else {
-      alert("The Game Genie code failed its checksum test! Check the spelling of your code and try again.");
+      editorDialog("Game Genie code error", "The Game Genie code failed its checksum test! Check the spelling of your code and try again.");
     }
   }
 }
@@ -207,14 +207,14 @@ function applyCode(force = false) {
 
       displayToast("hexValueChanged");
 
-      addToLog("Address $" + address + " | " + oldVal + " > " + newVal);
+      logRomEdit("Game Genie $" + address + " | " + valueInRomAddress + " > " + newVal);
       
       // clear the fields
       clearFields(e_ggCode, true);
       returnValue = true;
 
     }else{
-        alert("According to the Game Genie code you provided, ROM address $" + address + " should contain the value 0x" + oldVal + ". This was not the case, so nothing has been changed!\nMake sure that the Game Genie code is correct and belongs to this game.\nIf you still want that code, you can force it by omitting the last 3 digits. The code is in the Game Genie Code field.\nNote that forcing this is only reliable for games up to 32 KB.");
+        editorDialog("Game Genie code error", "According to the Game Genie code you provided, ROM address $" + address + " should contain the value 0x" + oldVal + ". This was not the case, so nothing has been changed!\nMake sure that the Game Genie code is correct and belongs to this game.\nIf you still want that code, you can force it by omitting the last 3 digits. The code is in the Game Genie Code field.\nNote that forcing this is only reliable for games up to 32 KB.");
         returnValue = false;
     }
 

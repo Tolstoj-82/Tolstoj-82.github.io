@@ -951,7 +951,6 @@ async function replaceImportedTiles(replacements, isEntireSet, wasTruncated = fa
 
     const undoActions = replacements.map(({ target, pixels }) => replaceOneImportedTile(target, pixels));
     lastTileImportUndo = { actions: undoActions, setTitle: tileImportState.setTitle };
-    updateChecksums(false);
     markBGMapPreviewsForTileAddresses(undoActions.map(action => action.address));
 
     const toast = document.getElementById("tileImportUndo");
@@ -962,7 +961,7 @@ async function replaceImportedTiles(replacements, isEntireSet, wasTruncated = fa
       ? `${replacementMessage} Tiles outside this tile set were ignored.`
       : replacementMessage;
     displayToast("tileImportUndo");
-    addToLog(undoActions.length > 1 || isEntireSet
+    logRomEdit(undoActions.length > 1 || isEntireSet
       ? `${undoActions.length} tiles in "${tileImportState.setTitle}" were replaced from PNG`
       : `Tile starting at address $${undoActions[0].address} was replaced from PNG`);
   } finally {
@@ -1056,9 +1055,8 @@ function undoLastTileImport() {
       document.getElementById(cellId)?.classList.toggle("edited", wasEdited);
     });
   }
-  updateChecksums(false);
   markBGMapPreviewsForTileAddresses(lastTileImportUndo.actions.map(action => action.address));
-  addToLog(`PNG tile replacement in "${lastTileImportUndo.setTitle}" was undone`);
+  logRomEdit(`PNG tile replacement in "${lastTileImportUndo.setTitle}" was undone`);
   lastTileImportUndo = null;
   if (currentToast === document.getElementById("tileImportUndo")) dismissCurrentToast();
 }
@@ -1579,10 +1577,9 @@ function saveTilesAfterDrawing(){
 
       // only scroll for the last entry, otherwise it's overkill
       if(i === tilesArray.length - 1) scrollToAddress(startAddress);
-
-      addToLog("Tile starting at address $" + startAddress + " was overwritten");
     }
   }
+  if (editedTileAddresses.length) logRomEdit('Tile editor at $' + editedTileAddresses[0]);
   markBGMapPreviewsForTileAddresses(editedTileAddresses);
 }
 

@@ -46,12 +46,17 @@
     }
     function assign(id){if(!tileFor(id))return;slots[selected]=id;awaitingTile=false;render();}
     panel.querySelector('[data-close]').onclick=()=>panel.hidden=true;
-    panel.querySelector('[data-resize]').onclick=()=>{
+    panel.querySelector('[data-resize]').onclick=async()=>{
       const nc=Number(panel.querySelector('[data-cols]').value),nr=Number(panel.querySelector('[data-rows]').value);
       if(!Number.isInteger(nc)||!Number.isInteger(nr)||nc<1||nr<1||nc>64||nr>64)return;
-      if(slots.some((id,i)=>id&&(i%cols>=nc||Math.floor(i/cols)>=nr))&&!confirm('Remove placements outside the new matrix size? Tile edits will be kept.'))return;
+      if(slots.some((id,i)=>id&&(i%cols>=nc||Math.floor(i/cols)>=nr))&&!await editorDialog('Resize the matrix?', 'Placements outside the new size will be removed. Tile edits will be kept.', 'Resize'))return;
       const next=Array(nc*nr).fill(null);slots.forEach((id,i)=>{const x=i%cols,y=Math.floor(i/cols);if(x<nc&&y<nr)next[y*nc+x]=id;});cols=nc;rows=nr;slots=next;selected=0;render();
     };
+    function finishStroke(){
+      if(!painting)return;
+      painting=false;
+      logRomEdit('Background tile painting in "'+activeBGMapName+'"');
+    }
     function paint(e){
       const canvas=document.elementFromPoint(e.clientX,e.clientY)?.closest('#bg-pixel-editor canvas');if(!canvas)return;
       const tile=tileFor(slots[Number(canvas.dataset.index)]);if(!tile)return;
@@ -66,7 +71,7 @@
       draw();
     }
     grid.addEventListener('pointerdown',e=>{if(e.ctrlKey){painting=false;return;}if(e.button!==0||!e.target.closest('canvas'))return;painting=true;e.preventDefault();e.stopPropagation();paint(e);});
-    window.addEventListener('pointermove',e=>{if(painting&&e.buttons){e.preventDefault();paint(e);}}, {passive:false});window.addEventListener('pointerup',()=>painting=false);window.addEventListener('blur',()=>painting=false);
+    window.addEventListener('pointermove',e=>{if(painting&&e.buttons){e.preventDefault();paint(e);}}, {passive:false});for(const event of ['pointerup','pointercancel','blur'])window.addEventListener(event,finishStroke);
     let drag;
     panel.querySelector('header').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=panel.getBoundingClientRect();drag={x:e.clientX-r.left,y:e.clientY-r.top};e.currentTarget.setPointerCapture(e.pointerId);});
     panel.querySelector('header').addEventListener('pointermove',e=>{if(!drag)return;panel.style.left=Math.max(0,Math.min(innerWidth-80,e.clientX-drag.x))+'px';panel.style.top=Math.max(0,Math.min(innerHeight-40,e.clientY-drag.y))+'px';});

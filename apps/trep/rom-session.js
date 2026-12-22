@@ -43,6 +43,7 @@
       const original=bytes.slice();
       if(recovery){
         for(const [offset,,before] of recovery.changes)original[offset]=before;
+        if(recovery.changes.length)enableDownload();
         restoreView(recovery);
       }else{
         sessionStorage.removeItem(stateKey);
@@ -66,14 +67,22 @@
             }
           }
           const tab=document.querySelector('.tab.active')?.dataset.tab || 'tab1';
-          sessionStorage.setItem(stateKey,JSON.stringify({
-            id,changes,tab,sidebarTop:byId(tab).scrollTop,
+          const state={
+            id,changes,history:romHistory,tab,sidebarTop:byId(tab).scrollTop,
             sidebar:byId('openModalButton').getAttribute('aria-expanded')==='true',
             expanded:document.querySelector('.accordion').classList.contains('active'),
             fields:Object.fromEntries(fields.map(key=>[key,byId(key).value])),
             view:document.querySelector('#workspaces [aria-pressed=true]')?.dataset.view,
             page:[scrollX,scrollY],table:[table.scrollLeft,table.scrollTop]
-          }));
+          };
+          try{
+            sessionStorage.setItem(stateKey,JSON.stringify(state));
+          }catch{
+            // Preserve ROM changes first if a long history exceeds the tab quota.
+            state.history=romHistory.map(({text})=>({text}));
+            try{sessionStorage.setItem(stateKey,JSON.stringify(state));}
+            catch{delete state.history;sessionStorage.setItem(stateKey,JSON.stringify(state));}
+          }
         }catch{byId('session-warning').hidden=false;}
       }
       window.addEventListener('pagehide',save);
@@ -81,8 +90,8 @@
     }catch{byId('session-warning').hidden=false;}
   });
 
-  byId('close-rom').onclick=()=>{
-    if(!confirm('Close this ROM and discard unsaved changes?'))return;
+  byId('close-rom').onclick=async()=>{
+    if(!await editorDialog('Close this ROM?', 'Unsaved changes will be discarded.', 'Close ROM'))return;
     closing=true;
     try{
       for(const key of [stateKey,filesKey,'trep:audio:1'])sessionStorage.removeItem(key);

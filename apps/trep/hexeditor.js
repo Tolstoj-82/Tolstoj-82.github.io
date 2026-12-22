@@ -650,6 +650,7 @@ function downloadBytesAsBin(bytes, filename) {
   const link = document.createElement("a");
   link.href = url;
   link.download = filename || "background-map.bin";
+  addToLog('Session background map exported as "' + link.download + '"');
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -1524,10 +1525,8 @@ async function saveBGMap() {
 
     closeBGModal();
     scrollToAddress(startAddress);
-    document.getElementById("createFileBtn").removeAttribute("disabled");
-
     renderBGMapPreview(activeBGMapName);
-    addToLog("Background map \"" + activeBGMapName + "\" overwritten.");
+    logRomEdit("Background map \"" + activeBGMapName + "\" overwritten.");
   } finally {
     window.clearTimeout(overlayDelay);
     if (placementOverlay && overlayShown) placementOverlay.hidden = true;
@@ -1603,17 +1602,14 @@ function initializeBGMapBinImportDialog() {
         const address = (start + index * gap).toString(16).toUpperCase().padStart(4, "0");
         const cell = document.getElementById(address);
         const value = byte.toString(16).toUpperCase().padStart(2, "0");
-        if (cell && cell.textContent !== value) {
+        if (cell && !isProtectedRomAddress(address) && cell.textContent !== value) {
           cell.textContent = value;
           cell.classList.add("edited");
         }
       });
-
-      document.getElementById("createFileBtn").removeAttribute("disabled");
-      updateChecksums(false);
-      renderBGMapPreview(bgMapName);
+    renderBGMapPreview(bgMapName);
       displayToast("bgMapBinImported");
-      addToLog(`Background map "${bgMapName}" was imported from "${fileName}"`);
+      logRomEdit(`Background map "${bgMapName}" was imported from "${fileName}"`);
     }
     pendingBGMapBinImport = null;
     dialog.close();
@@ -1638,13 +1634,43 @@ function initializeBGMapBinImportDialog() {
 
 //------------------------------------------------------------------------------------------
 // Adds text to the Log
-function addToLog(logText){
-  const log = document.getElementById("log");
-  const entry = document.createElement("li");
-  entry.textContent = logText + " (" + formattedTime() + ")";
-  log.prepend(entry);
+let loggedBytes;
+const romHistory = [];
+
+function showLogEntry({text, changes}) {
+  const entry = document.createElement('li');
+  if (changes?.length) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = text;
+    details.append(summary);
+    details.ontoggle = () => {
+      if (!details.open || details.childElementCount > 1) return;
+      const bytes = document.createElement('div');
+      bytes.style.whiteSpace = 'pre-wrap';
+      bytes.textContent = changes.join('\n');
+      details.append(bytes);
+    };
+    entry.append(details);
+  } else entry.textContent = text;
+  document.getElementById('log').prepend(entry);
+}
+
+function addToLog(logText, changes) {
+  const item = {text: logText + ' (' + formattedTime() + ')', changes};
+  romHistory.unshift(item);
+  showLogEntry(item);
+  document.getElementById('log').scrollTop = 0;
+}
+
+// Compare against the last committed ROM during the existing checksum pass.
+// Generated checksums are bookkeeping, not separate user edits.
+function logRomEdit(action) {
+  const changes = [];
+  updateChecksums(true, changes);
+  if (!changes.length) return;
   enableDownload();
-  updateChecksums(true);
+  addToLog(action + ' (' + changes.length + (changes.length === 1 ? ' byte)' : ' bytes)'), changes);
 }
 
 //------------------------------------------------------------------------------------------
@@ -1664,7 +1690,7 @@ function searchAndSelectCell() {
 
 //------------------------------------------------------------------------------------------
 // Checksums
-function updateChecksums(updateInRom) {
+function updateChecksums(updateInRom, changes) {
   let headerChecksum = 0;
   const hexValueCellElements = document.querySelectorAll('#hexViewer .hexValueCell');
   const readByte = element => {
@@ -1678,6 +1704,14 @@ function updateChecksums(updateInRom) {
     const hexValue = readByte(element);
     if (!isNaN(hexValue)) {
       const address = parseInt(element.id, 16);
+      if (changes && address < loggedBytes.length && (address < 0x14D || address > 0x14F)
+          && loggedBytes[address] !== hexValue && hexValue >= 0 && hexValue <= 255) {
+        const before = loggedBytes[address].toString(16).padStart(2, '0').toUpperCase();
+        const after = hexValue.toString(16).padStart(2, '0').toUpperCase();
+        changes.push('$' + element.id + '   ' + before + ' > ' + after);
+        loggedBytes[address] = hexValue;
+        element.dataset.previousValue = after;
+      }
       if (address >= 0x0134 && address <= 0x014C) {
         headerChecksum -= hexValue + 1;
       }
@@ -1773,8 +1807,7 @@ function validateGameTitle(event) {
 
   displayToast('gameTitleChanged');
   const logMessage = 'Game title changed to "' + gameTitle + '"';
-  addToLog(logMessage);
-  updateChecksums(true);
+  logRomEdit(logMessage);
   scrollToAddress("0134");
 }
 
@@ -1788,14 +1821,14 @@ async function validateFile(selectedFiles, recovery = null) {
 
   // Check if a file is selected
   if (!file) {
-    alert('Please select a file.');
+    await editorDialog("Cannot open ROM", 'Please select a file.');
     return false;
   }
 
   // Check the file size
   let fileSize = file.size / 1024; // in KB
   if (fileSize > maxFileSize) {
-    alert('File size should be less than or equal to ' + round(maxFileSize/1000) + ' MB.');
+    await editorDialog("Cannot open ROM", 'File size should be less than or equal to ' + round(maxFileSize/1000) + ' MB.');
     hideLoadingAnimation();
     return false;
   }
@@ -1844,7 +1877,7 @@ async function validateFile(selectedFiles, recovery = null) {
     if (mismatch) {
       hideLoadingAnimation();
       document.getElementById("wrapper2").style.display = "block";
-      alert(`These linker files do not fit the selected ROM. Symbol "${mismatch.name}" resolves to ROM offset $${mismatch.offset.toString(16).toUpperCase()}, outside the ${file.size}-byte GB file. Select linker files produced by the same build.`);
+      await editorDialog("Cannot open ROM", `These linker files do not fit the selected ROM. Symbol "${mismatch.name}" resolves to ROM offset $${mismatch.offset.toString(16).toUpperCase()}, outside the ${file.size}-byte GB file. Select linker files produced by the same build.`);
       return false;
     }
     resolvedLinkerAddresses = applyLinkerAddressSettings(linkerSymbols);
@@ -1867,7 +1900,7 @@ async function validateFile(selectedFiles, recovery = null) {
     } catch (error) {
       hideLoadingAnimation();
       document.getElementById("wrapper2").style.display = "block";
-      alert(`TREP metadata could not be loaded: ${error.message}`);
+      await editorDialog("Cannot open ROM", `TREP metadata could not be loaded: ${error.message}`);
       return false;
     }
   }
@@ -1901,15 +1934,20 @@ async function validateFile(selectedFiles, recovery = null) {
       observer.observe(document.getElementById('hexViewer'), { childList: true });
 
       // Display or process the hex data
+      loggedBytes = bytes.slice();
       displayHexData(hexData, !recovery);
+      if (recovery?.history) {
+        romHistory.push(...recovery.history);
+        romHistory.slice().reverse().forEach(showLogEntry);
+      }
 
       // change the view wrapper = content / wrapper 2 = chose file
       document.getElementById('wrapper').style.display = 'block';
       document.getElementById('wrapper2').style.display = 'none';
-      if (symFile || mapFile) {
+      if (!recovery && (symFile || mapFile)) {
         addToLog(`${resolvedLinkerAddresses} tile/BG-map addresses resolved from RGBDS linker files`);
       }
-      if (metadataFile) {
+      if (!recovery && metadataFile) {
         if (resolvedMetadataTiles) {
           addToLog(`${resolvedMetadataTiles} tile regions/sets loaded from ${metadataFile.name}`);
         }
@@ -2013,7 +2051,7 @@ async function validateFile(selectedFiles, recovery = null) {
       const addressCell = row.insertCell();
       const hexValueCells = [];
 
-      const address = i.toString(16).toUpperCase().padStart(4, '0').slice(0,3) + "_";
+      const address = i.toString(16).toUpperCase().padStart(4, '0').slice(0,-1) + "_";
       const addressID = i.toString(16).toUpperCase().padStart(4, '0');
       addressCell.innerHTML = `<a href="#${addressID}"></a>${address}`;
       addressCell.className = "baseAddress";
@@ -2025,7 +2063,7 @@ async function validateFile(selectedFiles, recovery = null) {
         hexValueCell.className = 'hexValueCell';
         hexValueCell.textContent = hexValue;
       
-        const cellID = addressID.slice(0, 3) + j.toString(16).toUpperCase();
+        const cellID = addressID.slice(0, -1) + j.toString(16).toUpperCase();
         hexValueCell.id = cellID;
         hexValueCells.push(hexValueCell);
         
@@ -2118,8 +2156,8 @@ async function validateFile(selectedFiles, recovery = null) {
           if (previousValue && previousValue.toLowerCase() !== value.toLowerCase()) {
             cell.classList.add('edited');
             const gameGenieCode = addrToGgCode(cell.id, value, previousValue);
-            addToLog("Address $" + cell.id + " | " + previousValue + " > " + value
-              + ", manually altered | GG: " + gameGenieCode);
+            logRomEdit("Address $" + cell.id + " | " + previousValue + " > " + value
+              + ", manually altered" + (gameGenieCode ? " | GG: " + gameGenieCode : ""));
           } else {
             cell.classList.remove('edited');
           }
@@ -2350,8 +2388,7 @@ function initializeHeaderEditors() {
     appendHeaderOptions(select, definition.values);
     select.addEventListener("change", () => {
       if (!writeHeaderByte(definition.address, select.value)) return;
-      updateChecksums(true);
-      addToLog(`Header $${definition.address} changed to ${select.value}`);
+      logRomEdit(`Header $${definition.address} changed to ${select.value}`);
     });
   }
 
@@ -2377,8 +2414,7 @@ function initializeHeaderEditors() {
       writeHeaderByte("0144", code.charCodeAt(0).toString(16).padStart(2, "0").toUpperCase());
       writeHeaderByte("0145", code.charCodeAt(1).toString(16).padStart(2, "0").toUpperCase());
     }
-    updateChecksums(true);
-    addToLog(`Licensee code changed to ${code} (${format})`);
+    logRomEdit(`Licensee code changed to ${code} (${format})`);
   });
 }
 
