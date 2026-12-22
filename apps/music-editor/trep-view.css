@@ -1,4 +1,4 @@
-header,nav.buttons,#sequence-view,#roll-view,#grid,aside>section:not(#editor){display:none!important}
+header,nav.buttons,#sequence-view,#roll-view,#grid,aside{display:none!important}
 main{padding:12px 16px}
 .workspace{display:flex;flex-direction:column;align-items:stretch;gap:10px}
 #status:empty + .workspace{margin-top:10px}
@@ -7,21 +7,45 @@ main{padding:12px 16px}
 .view-bar>*{flex:0 0 auto;padding:0}
 .view-bar input[type=range]{width:100px}
 .view-bar label{display:flex;align-items:center;gap:5px}
-#editor,#editor .fields,#editor .buttons{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0}
-#editor{padding:10px 12px}
-#editor h2{margin:0;font:600 16px Outfit,sans-serif}
-#editor .fields label{display:flex;align-items:center;gap:6px}
-#editor input[type=number]{width:76px}
-#editor .buttons{margin-left:auto}
-#roll-scroll{height:max(300px,calc(100dvh - 260px));overscroll-behavior:auto}
+#roll-scroll{height:max(300px,calc(100dvh - 190px));overscroll-behavior:auto}
 #fx-source{height:calc(100dvh - 150px)}
-#effects{grid-template-columns:repeat(2,minmax(0,1fr))}
+
 @media(max-width:850px){
-  #effects{grid-template-columns:1fr}
+
   main{padding:8px}
-  #source{display:none}
   #roll-scroll{height:50dvh}
 }
 
-#effects .buttons.fx-toolbar{grid-template-columns:minmax(0,1fr) 44px 120px 112px}
-@container (max-width:480px){#effects .buttons.fx-toolbar{grid-template-columns:44px repeat(2,minmax(0,1fr))}#fx-preset{grid-column:1/-1}#effects .fx-toolbar button{padding-inline:3px;white-space:normal}}
+#effects .buttons.fx-toolbar{grid-template-columns:minmax(0,1fr) 44px 44px 112px}
+@container (max-width:480px){#effects .buttons.fx-toolbar{grid-template-columns:44px 44px minmax(0,1fr)}#fx-preset{grid-column:1/-1}#effects .fx-toolbar button{padding-inline:3px;white-space:normal}}
+
+button.apply-rom{display:grid;place-items:center;width:44px;height:44px;padding:0}
+.apply-rom svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+
+button.apply-rom.has-changes{
+  color:#172b4d;background:#ffcd52;border-color:#db9900;
+  box-shadow:0 0 0 2px #ffcd5240;
+}
+button.apply-rom.has-changes:hover{background:#ffbb1a}
+
+.transport #source{display:none}
+.transport .apply-rom{margin-left:auto}
+.transport #time{min-width:7ch}
+@media(max-width:1390px){
+  .transport label:has(#speed) span{display:none}
+  .transport #song{max-width:16vw}
+  .transport{gap:7px}
+}
+@media(max-width:1240px){
+  .transport #channel-strip{order:1;flex-basis:100%}
+  .transport #song{max-width:min(100%,240px)}
+}
+
+@media(max-width:680px){
+  .transport #song{flex:0 0 calc(100% - 102px);max-width:none;min-width:0}
+  .transport #song,.transport #play-section,.transport .apply-rom{order:-1}
+  .transport #save{margin-left:auto;font-size:14px;padding-inline:8px}
+  .transport{font-size:14px}
+  .transport #time{min-width:0;font-size:12px}
+  .transport #speed{padding-inline:6px}
+}

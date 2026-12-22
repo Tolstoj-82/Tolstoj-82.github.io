@@ -16,8 +16,8 @@
         sessionId,rom:engine&&{layout:engine.layout,bytes:Array.from(engine.data),name:$('source').textContent,romSong},
         song,channel,row,dirty,assembly:source.value,target:$('target').value,
         extension:$('extension').value,speed:$('speed').value,repeat:$('repeat').checked,
-        mixer:mix.map(({enabled,level})=>[enabled.checked,level.value]),
-        start:roll.start,piano:!$('roll').hidden,zoom:zoom.value,scaleGuide:$('roll-scale').value,effects:effectEditor.snapshot(),
+        mixer:mix.map(({enabled,level,solo})=>[enabled.checked,level.value,solo]),
+        start:roll.start,piano:!$('roll').hidden,unit:$('roll-unit').value,beat:$('beat-length').value,zoom:zoom.value,scaleGuide:$('roll-scale').value,effects:effectEditor.snapshot(),
         positions,scroll:[window.scrollX,window.scrollY]
       }));
     }catch{
@@ -34,17 +34,22 @@
     channel=saved.channel;
     row=saved.row;
     dirty=saved.dirty;
+    resetUndo();
     render();
     source.value=saved.assembly;
     $('target').value=saved.target;
     $('extension').value=saved.extension;
     $('speed').value=saved.speed;
     $('repeat').checked=saved.repeat;
-    saved.mixer.forEach(([enabled,level],i)=>{
-      mix[i].enabled.checked=enabled;
+    saved.mixer.forEach(([enabled,level,solo],i)=>{
+      mix[i].solo=solo??(!!saved.solo && i===channel);
+      mix[i].enabled.checked=enabled||mix[i].solo;
       mix[i].level.value=level;
     });
+    refreshMix();
     $('roll-scale').value=saved.scaleGuide||'';
+    $('roll-unit').value=saved.unit||'frames';
+    $('beat-length').value=saved.beat||30;
     zoom.value=saved.zoom;
     zoom.dispatchEvent(new Event('input'));
     roll.seek(saved.start??0);

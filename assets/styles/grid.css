@@ -441,3 +441,15 @@
 @media (max-width: 600px) {
     .section-tab { flex: 1 1 calc(50% - 8px); padding: 10px 8px; }
 }
+
+#projects-panel .card-media {
+    height: auto;
+    aspect-ratio: 16 / 9;
+    flex: none;
+    min-height: 0;
+}
+#projects-panel .card-media :is(img, .project-card-art) {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+}

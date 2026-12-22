@@ -47,9 +47,39 @@ const effectEditor=(()=>{
       missing.disabled=true;
       picker.append(missing);
     }
+    search.value='';
     picker.selectedIndex=0;
+    browse();
     picker.onchange();
   }
+  const search=$('fx-search'),bank=$('fx-library');
+  function browse(){
+    bank.replaceChildren();
+    const query=search.value.toLowerCase().trim();
+    for(const group of picker.querySelectorAll('optgroup')){
+      const matches=Array.from(group.children).filter(o=>o.text.toLowerCase().includes(query));
+      if(!matches.length)continue;
+      const heading=document.createElement('strong');
+      heading.textContent=group.label;
+      bank.append(heading);
+      for(const option of matches){
+        const button=document.createElement('button');
+        button.textContent=option.text;
+        button.dataset.effect=option.value;
+        button.setAttribute('aria-pressed',option.selected);
+        button.onclick=()=>{
+          picker.value=option.value;
+          picker.onchange();
+          $('fx-play').click();
+        };
+        bank.append(button);
+      }
+    }
+    if(!bank.childElementCount)bank.textContent='No matching effects';
+    if(picker.lastElementChild?.disabled)bank.prepend(picker.lastElementChild.text);
+  }
+  search.oninput=browse;
+
   function waveOptions(){
     wave.options.length=3;
     if(steps.some(s=>s.waveAddr))wave.add(new Option('Original waveform',3));
@@ -57,6 +87,8 @@ const effectEditor=(()=>{
   picker.onchange=()=>{
     stop();
     selected=Number(picker.value);
+    $('fx-name').textContent=picker.selectedOptions[0].text;
+    for(const button of bank.querySelectorAll('button'))button.setAttribute('aria-pressed',button.dataset.effect===picker.value);
     if(drafts.has(selected)){
       const draft=drafts.get(selected);
       steps=draft.steps;
@@ -75,20 +107,69 @@ const effectEditor=(()=>{
     if(steps.some(s=>s.waveAddr))wave.selectedIndex=3;
     renderSteps();
   };
+  let animation,preview;
+  function endPreview(){
+    if(!preview)return;
+    cancelAnimationFrame(animation);
+    const {channelIndex,scrollTop}=preview;
+    preview=null;
+    channel.selectedIndex=channelIndex;
+    stepBar.querySelector('.playing')?.classList.remove('playing');
+    stepBar.scrollTop=scrollTop;
+    showParameters(index);
+  }
+  $('fx-play').addEventListener('playbackstop',endPreview);
+  const stepBar=$('fx-steps');
+  function highlightSteps(start){
+    preview={channelIndex:channel.selectedIndex,scrollTop:stepBar.scrollTop};
+    $('fx-controls').inert=channel.inert=wave.inert=true;
+    let elapsed=0;
+    const ends=steps.map(s=>elapsed+=s.frames);
+    function tick(){
+      const frame=(context.currentTime-start)*M.fps;
+      const active=frame<0||!sources.size?-1:ends.findIndex(end=>frame<end);
+      const old=stepBar.querySelector('.playing'),next=stepBar.children[active];
+      if(old!==next){
+        old?.classList.remove('playing');
+        if(next){
+          next.classList.add('playing');
+          showParameters(active);
+          const rect=next.getBoundingClientRect(),box=stepBar.getBoundingClientRect();
+          if(rect.bottom>box.bottom)stepBar.scrollTop+=rect.bottom-box.bottom;
+          else if(rect.top<box.top)stepBar.scrollTop+=rect.top-box.top;
+        }
+      }
+      if(frame<elapsed&&sources.size)animation=requestAnimationFrame(tick);
+      else endPreview();
+    }
+    tick();
+  }
   function renderSteps(){
-    const row=steps[index], fields=$('fx-controls');
-    const c=row.channel??channel.selectedIndex;
-    channel.selectedIndex=c;
-    $('fx-wave-label').hidden=c!==2;
     $('fx-add').disabled=steps.length>=64;
     $('fx-remove').disabled=steps.length===1;
     $('fx-steps').replaceChildren(...steps.map((step,i)=>{
       const b=document.createElement('button');
       b.textContent=String(i+1);
+      const length=document.createElement('small');
+      length.textContent=step.frames+' fr';
+      b.append(length);
+      b.setAttribute('aria-label','Step '+(i+1));
       b.setAttribute('aria-pressed',i===index);
-      b.onclick=()=>{index=i;renderSteps();};
+      b.onclick=()=>{stop();index=i;renderSteps();};
       return b;
     }));
+    showParameters(index);
+    compile();
+  }
+
+  // Playback only changes the display. Keep the edit selection and draft intact.
+  function showParameters(position){
+    const row=steps[position],fields=$('fx-controls');
+    const c=row.channel??preview?.channelIndex??channel.selectedIndex;
+    $('step-position').textContent='Step '+(position+1)+' of '+steps.length;
+    channel.selectedIndex=c;
+    $('fx-wave-label').hidden=c!==2;
+    fields.inert=channel.inert=wave.inert=!!preview;
     fields.replaceChildren();
     function field(key,label,values,min=0){
       const wrap=document.createElement('label');
@@ -101,33 +182,66 @@ const effectEditor=(()=>{
       input.oninput=()=>{
         if(input.value!=='' && input.validity.valid){
           row[key]=Number(input.value);
+          if(key==='frames')stepBar.children[index].querySelector('small').textContent=row.frames+' fr';
           compile();
         }
       };
       input.onblur=()=>input.value=row[key];
       wrap.append(input);fields.append(wrap);
     }
+    function slider(label,min,max,value,update,format=String){
+      const wrap=document.createElement('label'),out=document.createElement('output');
+      wrap.className='fx-slider';
+      const input=document.createElement('input');
+      input.type='range';input.min=min;input.max=max;input.value=value;
+      input.setAttribute('aria-label',label);
+      out.value=format(value);
+      input.oninput=()=>{
+        const n=Number(input.value);
+        out.value=format(n);
+        update(n);compile();
+      };
+      wrap.append(label,out,input);fields.append(wrap);
+    }
     field('frames','Frames',255,1);
     if(row.timed)field('length','Length timer',c===2?255:63);
     if(c!==3)field('pitch','Pitch (0 to 2047)',2047);
-    if(c<2)field('width','Duty',['12.5%','25%','50%','75%']);
+    if(c<2){
+      const group=document.createElement('div');
+      group.id='fx-duty';
+      group.setAttribute('role','group');
+      group.setAttribute('aria-label','Duty cycle');
+      populateDuty(group);
+      function mark(){
+        Array.from(group.children).forEach((button,i)=>button.setAttribute('aria-pressed',i===row.width));
+      }
+      mark();
+      group.onclick=e=>{
+        const button=e.target.closest('button');
+        if(!button)return;
+        row.width=Array.from(group.children).indexOf(button);
+        mark();compile();
+      };
+      fields.append(group);
+    }
     if(c===2)field('level','Volume',['Off','100%','50%','25%']);
     else{
-      field('volume','Starting volume',15);
-      field('rise','Envelope',['Fade out','Fade in']);
-      field('pace','Envelope pace (0 holds)',7);
+      slider('Initial volume',0,15,row.volume,n=>row.volume=n,n=>n+' / 15');
+      slider('Volume sweep',-7,7,row.pace?(row.rise?1:-1)*(8-row.pace):0,n=>{
+        row.rise=Number(n>0);row.pace=n?8-Math.abs(n):0;
+      },n=>n>0?'Fade in +'+n:n<0?'Fade out '+n:'Steady');
     }
     if(c===0){
-      field('sweep','Sweep pace (0 stops)',7);
+      slider('Pitch sweep',0,7,row.sweep,n=>row.sweep=n,n=>n||'Off');
       field('down','Direction',['Up','Down']);
-      field('shift','Sweep shift',7);
+      slider('Sweep shift',0,7,row.shift,n=>row.shift=n);
     }
     if(c===3){
-      field('clock','Clock shift',13);
+      slider('Clock shift',0,13,row.clock,n=>row.clock=n);
       field('divider','Clock divider',['0.5',1,2,3,4,5,6,7]);
       field('short','Noise pattern',['Long','Short']);
     }
-    compile();
+    drawStep(row,c);
   }
   channel.onchange=()=>{
     const row=steps[index];
@@ -137,16 +251,27 @@ const effectEditor=(()=>{
   };
   wave.onchange=()=>compile();
   $('fx-add').onclick=()=>{
-    steps.splice(index+1,0,{...steps[index]});index++;renderSteps();
+    stop();steps.splice(index+1,0,{...steps[index]});index++;renderSteps();
   };
-  $('fx-remove').onclick=()=>{steps.splice(index,1);index=Math.max(0,index-1);renderSteps();};
+  $('fx-remove').onclick=()=>{stop();steps.splice(index,1);index=Math.max(0,index-1);renderSteps();};
   function sample(i){
     return [Math.min(i,31-i),i>>1,i<16?15:0][wave.selectedIndex];
   }
+  function effectSignature(draft){
+    // Multi-channel effects change the channel picker when a different step is selected.
+    return JSON.stringify([draft.wave,draft.steps.map(step=>({...step,channel:step.channel??draft.channel}))]);
+  }
+  function waveData(){
+    const addr=steps.find(s=>s.waveAddr)?.waveAddr;
+    return wave.selectedIndex===3?engine.data.slice(addr,addr+16):Array.from({length:16},(_,i)=>sample(i*2)*16+sample(i*2+1));
+  }
+  function drawStep(row,c,data){
+    drawSound(c,[row.volume*16+row.rise*8+row.pace,0,row.level*32],row,c===2?data??waveData():null);
+  }
   function compile(play=false){
     let c=channel.selectedIndex;
-    const addr=steps.find(s=>s.waveAddr)?.waveAddr;
-    const data=wave.selectedIndex===3?engine.data.slice(addr,addr+16):Array.from({length:16},(_,i)=>sample(i*2)*16+sample(i*2+1));
+    const data=waveData();
+    drawStep(steps[index],c,data);
     const long=steps.reduce((n,s)=>n+s.frames,0)>255;
     const checks=['; '+(long?'BC':'A')+' = elapsed frames, starting at zero','SECTION "PlayEffect", ROM0','PlayEffect:'], code=[];
     function dispatch(at,label){
@@ -189,7 +314,7 @@ const effectEditor=(()=>{
           code.push('    ret');
         }
       }
-      if(play){
+      if(play && s.frames>0){
         const fx={...s,wave:data,frequency:131072/(2048-s.pitch),direction:s.down?-1:1,env,poly};
         tone(c,{code:6},[env,0,c===2?s.level*32:s.width*64],play+frame/M.fps,s.frames/M.fps,true,fx);
       }
@@ -199,15 +324,19 @@ const effectEditor=(()=>{
     dispatch(frame,'stop');
     checks.push('    ret','.stop:');
     code.unshift('    xor a','    ldh ['+M.hex(0xff00+[18,23,26,33][c],4)+'], a','    ret');
-    drafts.set(selected,{steps,channel:channel.selectedIndex,wave:wave.selectedIndex});
+    const draft={steps,channel:channel.selectedIndex,wave:wave.selectedIndex};
+    const signature=effectSignature(draft);
+    draft.baseline=drafts.get(selected)?.baseline??signature;
+    drafts.set(selected,draft);
+    $('fx-save').dispatchEvent(new CustomEvent('effectrender',{detail:signature!==draft.baseline}));
     $('fx-duration').textContent='Stop at frame '+frame+' ('+Math.round(frame*1000/M.fps)+' ms)';
     const source=checks.concat(code).join('\n')+'\n';
     const output=$('fx-source');
     if(output.textContent!==source)output.innerHTML=highlightAssemblySource(source);
   }
   $('fx-play').onclick=()=>{
-    if(sources.size){stop();return;}
-    audio();compile(context.currentTime+.03);updateTransport();
+    if(sources.size || preview){stop();return;}
+    audio();const start=context.currentTime+.03;compile(start);highlightSteps(start);updateTransport();
   };
   $('fx-source').onkeydown=event=>{
     if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='a'){
@@ -216,9 +345,15 @@ const effectEditor=(()=>{
     }
   };
   $('fx-save').onclick=()=>downloadAssembly('PlayEffect',$('fx-source').textContent);
+  browse();
   picker.onchange();
   return {
     loadRom,
+    markApplied(){
+      const draft=drafts.get(selected);
+      draft.baseline=effectSignature(draft);
+      $('fx-save').dispatchEvent(new CustomEvent('effectrender',{detail:false}));
+    },
     romIndex:()=>selected-builtInCount,
     snapshot:()=>({version:3,drafts:[...drafts],selected,index,active:!$('effects').hidden}),
     restore(saved){

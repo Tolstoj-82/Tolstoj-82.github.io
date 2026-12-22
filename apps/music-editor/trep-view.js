@@ -3,7 +3,7 @@
 if(window.parent!==window&&location.search==='?trep'){
   const style=document.createElement('link');
   style.rel='stylesheet';
-  style.href='trep-view.css?v=2';
+  style.href='trep-view.css?v=8';
   document.head.append(style);
   document.title='TREP 2.0';
   const main=document.querySelector('main');
@@ -17,25 +17,19 @@ if(window.parent!==window&&location.search==='?trep'){
   const sound=document.createElement('button');
   sound.textContent='Channel sound';
   sound.onclick=()=>openSound(channel);
-  const enabled=document.createElement('input'),level=document.createElement('input');
-  enabled.type='checkbox';
+  const level=document.createElement('input');
   level.type='range';
   level.setAttribute('aria-label','Channel volume');
-  const label=document.createElement('label');
-  label.append(enabled,' Enabled');
-  $('roll-channel').after(sound,label,level);
+  $('roll-view').after(sound,level);
   function mixer(){
     sound.hidden=channel===3;
-    enabled.checked=mix[channel].enabled.checked;
     level.value=mix[channel].level.value;
   }
-  enabled.onchange=level.oninput=()=>{
-    mix[channel].enabled.checked=enabled.checked;
+  level.oninput=()=>{
     mix[channel].level.value=level.value;
-    mix[channel].level.oninput();
+    refreshMix();
   };
-  $('roll-channel').addEventListener('change',mixer);
-  $('roll-channel').addEventListener('channelready',mixer);
+  $('channel-strip').addEventListener('mixchange',mixer);
 
   let bank=null,port;
   function audioLabel(fx){
@@ -59,7 +53,19 @@ if(window.parent!==window&&location.search==='?trep'){
   window.applyTrepSong=()=>applyChanges(false);
   for(const id of ['save','fx-save']){
     const apply=document.createElement('button');
-    apply.textContent='Apply to ROM';
+    apply.className='apply-rom';
+    apply.title='Apply to ROM';
+    apply.setAttribute('aria-label',apply.title);
+    apply.append(dialogIcon('M4 3h13l3 3v15H4zM8 3v7h8V3M8 21v-7h8v7M13 5v3'));
+    function highlight(pending){
+      apply.classList.toggle('has-changes',pending);
+      apply.title=pending?'Apply changes to ROM':'Apply to ROM';
+      apply.setAttribute('aria-description',pending?'Unapplied changes':'No unapplied changes');
+    }
+    if(id==='fx-save')$(id).addEventListener('effectrender',e=>highlight(e.detail));
+    else $(id).addEventListener('songrender',()=>{
+      highlight(Boolean(engine&&romSong&&checkpoint.data!==JSON.stringify(M.songAt(engine,romSong))));
+    });
     apply.onclick=async()=>{
       try{await applyChanges(id==='fx-save');}catch(error){report(error);}
     };
@@ -74,7 +80,8 @@ if(window.parent!==window&&location.search==='?trep'){
     }
     if(applied){
       for(const [addr,,value] of applied)bank[addr]=engine.data[addr]=value;
-      if(!pendingApply?.fx)replace(M.songAt(engine,romSong),channel,false);
+      if(pendingApply?.fx)effectEditor.markApplied();
+      else replace(M.songAt(engine,romSong),channel,false);
       pendingApply?.resolve(true);
       pendingApply=null;
       message("Applied to the working ROM.");return;

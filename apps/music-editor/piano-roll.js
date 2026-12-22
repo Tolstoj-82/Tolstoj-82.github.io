@@ -57,11 +57,10 @@ if(typeof module!=='undefined')module.exports=detectRollScale;
 
 function createPianoRoll(){
   const viewport=$('roll-scroll'),sheet=$('roll-sheet'),pitch=$('roll-pitch');
-  const picker=$('roll-channel'),zoom=$('roll-zoom').querySelector('input');
+  const zoom=$('roll-zoom').querySelector('input');
   const height=24,keys=58;
   let startFrame=0,marker,handle;
   let scale=+zoom.value,starts=[],blocks=[],codes=[],line,total=0;
-  titles.forEach((name,c)=>picker.add(new Option(name,c)));
 
   const guide=$('roll-scale');
   const roots='C C# D D# E F F# G G# A A# B'.split(' ');
@@ -81,9 +80,122 @@ function createPianoRoll(){
     el.textContent=text;
     return el;
   }
+  const unit=$('roll-unit'),beat=$('beat-length');
+  const beatSize=()=>Math.min(256,Math.max(1,Math.round(+beat.value||30)));
+  const units=frames=>unit.value==='beats'?+(frames/beatSize()).toFixed(2):frames;
+  unit.onchange=beat.onchange=()=>{beat.value=beatSize();draw();};
+  let selected=new Set(),anchor=0;
+  const multi=$('roll-multi');
+  const tools=$('roll-tools').querySelectorAll('[data-tool]');
+  const snap=frame=>unit.value==='beats'
+    ?Math.round(Math.round(frame*8/beatSize())*beatSize()/8):frame;
+  let tool='drawing',ctrlHeld=false,sHeld=false;
+  function showTool(){
+    const active=sHeld?'slicing':ctrlHeld?'selecting':tool;
+    for(const button of tools){
+      const name=button.dataset.tool;
+      sheet.classList.toggle(name,active===name);
+      button.setAttribute('aria-pressed',String(active===name));
+    }
+  }
+  function chooseTool(name){
+    tool=name;
+    showTool();
+    if(tool==='selecting'){selected.clear();mark();}
+  }
+  for(const button of tools)button.onclick=()=>chooseTool(button.dataset.tool);
+  showTool();
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){tool='drawing';sHeld=ctrlHeld=false;showTool();return;}
+    if(e.repeat||$('roll').hidden||$('music-workspace').hidden||document.querySelector('dialog[open]')||
+       e.target.closest('input,textarea,[contenteditable=true]'))return;
+    const shortcut={KeyP:'drawing',KeyE:'erasing',KeyA:'listening'}[e.code];
+    if(shortcut&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey){
+      e.preventDefault();
+      chooseTool(shortcut);
+      return;
+    }
+    if(e.key==='Control'||e.key==='Meta')ctrlHeld=true;
+    else if(e.code==='KeyS'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      e.preventDefault();
+      sHeld=true;
+    }else return;
+    showTool();
+  });
+  document.addEventListener('keyup',e=>{
+    if(e.key==='Control'||e.key==='Meta')ctrlHeld=e.ctrlKey||e.metaKey;
+    else if(e.code==='KeyS')sHeld=false;
+    else return;
+    showTool();
+  });
+  window.addEventListener('blur',()=>{sHeld=ctrlHeld=false;showTool();});
+  sheet.addEventListener('pointerdown',start=>{
+    if(!sheet.classList.contains('selecting')||!start.isPrimary||start.button!==0)return;
+    if(start.target.closest('.roll-key,.roll-rests,.roll-ruler,.roll-noise'))return;
+    const block=start.target.closest('.roll-note');
+    const events=current().events;
+    const hit=block?blocks.indexOf(block):-1;
+    if(block&&(selected.has(events[hit])||start.shiftKey))return;
+    start.preventDefault();
+    start.stopPropagation();
+    sheet.setPointerCapture(start.pointerId);
+    const box=part('div','roll-marquee');
+    const original=new Set(selected);
+    const additive=(start.ctrlKey||start.metaKey)&&(tool==='selecting'||selected.size>1);
+    const rect=sheet.getBoundingClientRect();
+    const x0=start.clientX-rect.left,y0=start.clientY-rect.top;
+    const bounds=blocks.map(b=>[b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight]);
+    let dragging=false;
+    function move(e){
+      if(e.pointerId!==start.pointerId)return;
+      const r=sheet.getBoundingClientRect();
+      const x=e.clientX-r.left,y=e.clientY-r.top;
+      if(!dragging&&Math.hypot(x-x0,y-y0)<4)return;
+      if(!dragging){dragging=true;sheet.append(box);}
+      const left=Math.min(x,x0),top=Math.min(y,y0);
+      const right=Math.max(x,x0),bottom=Math.max(y,y0);
+      Object.assign(box.style,{left:left+'px',top:top+'px',width:right-left+'px',height:bottom-top+'px'});
+      selected=additive?new Set(original):new Set();
+      bounds.forEach(([bx,by,w,h],j)=>{
+        if(events[j].code!==1&&bx<right&&bx+w>left&&by<bottom&&by+h>top)selected.add(events[j]);
+        const pressed=String(selected.has(events[j]));
+        if(blocks[j].getAttribute('aria-pressed')!==pressed)blocks[j].setAttribute('aria-pressed',pressed);
+      });
+    }
+    function finish(e){
+      if(e.pointerId!==start.pointerId)return;
+      sheet.removeEventListener('pointermove',move);
+      sheet.removeEventListener('pointerup',finish);
+      sheet.removeEventListener('lostpointercapture',finish);
+      box.remove();
+      if(e.type!=='pointerup')selected=original;
+      else if(!dragging){
+        if(block)selected.add(events[hit]);
+        else if(!additive)selected.clear();
+      }
+      if(selected.size){
+        anchor=!dragging&&block&&selected.has(events[hit])?hit:events.findIndex(note=>selected.has(note));
+        select(channel,anchor);
+      }
+      mark();
+    }
+    sheet.addEventListener('pointermove',move);
+    sheet.addEventListener('pointerup',finish);
+    sheet.addEventListener('lostpointercapture',finish);
+  },true);
+  function restoreSelection(indices,origin){
+    selected=new Set(indices.map(i=>current().events[i]).filter(Boolean));
+    anchor=origin;
+  }
   function mark(){
-    sheet.querySelector('[aria-pressed=true]')?.removeAttribute('aria-pressed');
-    blocks[row]?.setAttribute('aria-pressed','true');
+    const events=current().events;
+    if(!selected.has(events[row])||!events[row]){
+      const picking=multi.getAttribute('aria-pressed')==='true';
+      selected=new Set(picking||!events[row]?[]:[events[row]]);
+      anchor=row;
+    }
+    blocks.forEach((b,j)=>b.setAttribute('aria-pressed',selected.has(events[j])));
+    rememberSelection(events.flatMap((e,j)=>selected.has(e)?[j]:[]),anchor);
     if(current().events[row]?.code===0xa4&&!pitch.querySelector('option[value="164"]'))
       pitch.add(new Option(sound(channel,0xa4),0xa4));
     pitch.value=current().events[row]?.code??'';
@@ -97,10 +209,11 @@ function createPianoRoll(){
   }
   // Fill a gap with the fewest rests, snapping down to a reachable frame.
   // Timing slots are shared with other channels, so never change their lengths.
-  function gapSlots(frames){
-    const count=new Uint32Array(frames+1),slot=new Uint8Array(frames+1);
-    count.fill(frames+1,1);
-    for(let f=1;f<=frames;f++){
+  function gapSlots(frames,span=null){
+    const limit=unit.value==='beats'?(span??frames+Math.max(...song.times)):frames;
+    const count=new Uint32Array(limit+1),slot=new Uint8Array(limit+1);
+    count.fill(limit+1,1);
+    for(let f=1;f<=limit;f++){
       song.times.forEach((length,i)=>{
         if(length<=f&&count[f-length]+1<count[f]){
           count[f]=count[f-length]+1;
@@ -108,7 +221,13 @@ function createPianoRoll(){
         }
       });
     }
-    while(frames&&count[frames]>frames)frames--;
+    if(unit.value==='beats'){
+      const valid=f=>f>=0&&f<=limit&&count[f]<=f&&(span===null||count[span-f]<=span-f);
+      let d=0;
+      while(d<=limit&&!valid(frames-d)&&!valid(frames+d))d++;
+      if(d>limit)return null;
+      frames=valid(frames-d)?frames-d:frames+d;
+    }else while(frames&&count[frames]>frames)frames--;
     if(count[frames]>=4096)return null;
     const result=[];
     while(frames){
@@ -119,6 +238,7 @@ function createPianoRoll(){
   }
 
   function placeNote(code,frame){
+    selected.clear();
     const track=current(),events=track.events,tempo=+$('tempo').value;
     if(frame>=total){
       const gap=gapSlots(frame-total);
@@ -136,7 +256,8 @@ function createPianoRoll(){
       const offset=frame-starts[i];
       let cut=0;
       for(const n of song.times){
-        if(n>cut&&n<=offset&&song.times.includes(length-n))cut=n;
+        const closer=unit.value==='beats'?Math.abs(n-offset)<Math.abs(cut-offset):n>cut&&n<=offset;
+        if(closer&&song.times.includes(length-n))cut=n;
       }
       if(!cut&&old.code===1){
         row=i;
@@ -195,11 +316,13 @@ function createPianoRoll(){
     block.classList.add('resizing');
     block.onpointermove=move=>{
       const dx=move.clientX-startX+viewport.scrollLeft-scroll;
-      const wanted=original+(left?-dx:dx)/scale;
+      const edge=starts[i]+(left?0:original);
+      const shift=snap(edge+dx/scale)-edge;
+      const wanted=original+(left?-shift:shift);
       next=choices.reduce((a,b)=>Math.abs(a.length-wanted)<=Math.abs(b.length-wanted)?a:b);
       block.style.left=keys+(starts[i]+(left?original-next.length:0))*scale+'px';
       block.style.width=Math.max(1,next.length*scale-1)+'px';
-      block.textContent=next.length;
+      block.textContent=units(next.length);
       $('tempo').value=song.times.indexOf(next.length);
       $('frames').value=next.length;
     };
@@ -228,8 +351,13 @@ function createPianoRoll(){
     const left=empty(i-1)?duration(before):0,right=empty(i+1)?duration(after):0;
     const dx=frame-starts[i];
     if((dx<0&&-dx<=left)||(dx>0&&(dx<=right||i===events.length-1))){
-      const a=left+dx,b=i===events.length-1?0:right-dx;
-      const leading=gapSlots(a),trailing=gapSlots(b);
+      const span=i===events.length-1?null:left+right;
+      const leading=gapSlots(left+dx,span);
+      if(!leading)return false;
+      const a=unit.value==='beats'?leading.reduce((n,j)=>n+song.times[j],0):left+dx;
+      if(a===left)return false;
+      const b=span===null?0:span-a;
+      const trailing=gapSlots(b);
       if(!leading||!trailing)return false;
       const rests=slots=>slots.map(tempo=>({code:1,tempo,prefix:[]}));
       const lead=rests(leading),tail=rests(trailing);
@@ -258,17 +386,121 @@ function createPianoRoll(){
     return true;
   }
 
+  function moveGroup(indices,delta){
+    const events=current().events;
+    const first=indices[0],last=indices.at(-1);
+    // Move selected notes through sequence slots without moving loop or instrument commands.
+    if(!delta)return false;
+    const data=events.map(({code,tempo})=>({code,tempo}));
+    const others=data.filter((_,j)=>!selected.has(events[j]));
+    const offsets=[0];
+    for(const note of others)offsets.push(offsets.at(-1)+duration(note));
+    // A group can cross adjacent events only by the same number of frames.
+    // Compare each run of selected notes with the unselected events it crosses.
+    const runs=indices.map((j,k)=>j-k).filter((n,i,a)=>!i||a[i-1]!==n);
+    let shift=0,error=Math.abs(delta);
+    for(let n=-first;n<=events.length-1-last;n++){
+      const distance=offsets[first+n]-offsets[first];
+      if(Math.abs(distance-delta)>=error)continue;
+      if(runs.every(j=>offsets[j+n]-offsets[j]===distance)){
+        shift=n;
+        error=Math.abs(distance-delta);
+      }
+    }
+    if(!shift&&delta>0&&last===events.length-1&&runs.length===1){
+      const slots=gapSlots(delta);
+      if(!slots?.length||events.length+slots.length>4096)return false;
+      for(const tempo of slots){
+        events.push({code:1,tempo,prefix:[]});
+        others.push({code:1,tempo});
+      }
+      shift=slots.length;
+    }
+    if(!shift)return false;
+    const targets=new Map(indices.map(j=>[j+shift,data[j]]));
+    let k=0;
+    events.forEach((event,j)=>Object.assign(event,targets.get(j)??others[k++]));
+    selected=new Set(indices.map(j=>events[j+shift]));
+    anchor+=shift;
+    row+=shift;
+    return true;
+  }
+
+  function cutPoint(note,block,clientX,i){
+    const length=duration(note);
+    const offset=clientX===undefined?length/2:(clientX-block.getBoundingClientRect().left)/scale;
+    const start=starts[i];
+    const wanted=snap(start+offset)-start;
+    const valid=song.times.filter(n=>n>0&&n<length&&song.times.includes(length-n));
+    return valid.reduce((best,n)=>Math.abs(n-wanted)<Math.abs(best-wanted)?n:best,Infinity);
+  }
+  function splitNote(i,cut){
+    const track=current(),note=track.events[i];
+    if(!Number.isFinite(cut)){message('This note has no shorter timing slots that add up to its length.',true);return;}
+    if(track.events.length>=4096){message('This channel can hold up to 4096 events.',true);return;}
+    const tempo=song.times.indexOf(duration(note)-cut);
+    note.tempo=song.times.indexOf(cut);
+    track.events.splice(i+1,0,{code:note.code,tempo,prefix:[]});
+    if(track.loop!==null&&track.loop>i)track.loop++;
+    selected.clear();
+    row=i+1;
+    changed();
+  }
+
   function bind(block,i){
     const choose=()=>{select(channel,i);mark();};
-    block.onclick=choose;
+    const event=current().events[i];
+    block.title+='\nCtrl/Cmd-click to select, Shift-click for a range, right-click to delete';
+    function erase(){
+      if(event.code===1)return;
+      select(channel,i);
+      event.code=1;
+      selected.clear();
+      changed();
+    }
+    block.oncontextmenu=e=>{
+      e.preventDefault();
+      if(sheet.classList.contains('erasing'))return erase();
+      select(channel,i);
+      $('delete').click();
+    };
+    block.onclick=e=>{
+      if(sheet.classList.contains('erasing'))return erase();
+      if(sheet.classList.contains('listening'))return;
+      if(sheet.classList.contains('slicing')){splitNote(i,cutPoint(event,block,e.detail?e.clientX:undefined,i));return;}
+      if(!e.detail||event.code===1){selected.clear();choose();}
+    };
+    block.addEventListener('pointermove',e=>{
+      if(!sheet.classList.contains('slicing'))return;
+      const cut=cutPoint(event,block,e.clientX,i);
+      block.style.setProperty('--cut',Number.isFinite(cut)?cut*scale+'px':'-10px');
+      block.classList.toggle('uncuttable',!Number.isFinite(cut));
+    });
     if(current().events[i].code===1)return;
     block.onpointerdown=e=>{
-      if(e.button!==0||!e.isPrimary)return;
+      if(e.button!==0||!e.isPrimary||sheet.matches('.slicing,.erasing,.listening'))return;
+      const events=current().events;
+      const picking=multi.getAttribute('aria-pressed')==='true';
+      if(e.shiftKey||e.ctrlKey||e.metaKey||(picking&&!selected.has(event))){
+        if(picking&&!selected.size)anchor=i;
+        if(events[anchor]?.code===1||!events[anchor]){selected.clear();anchor=i;}
+        if(e.shiftKey){
+          selected.clear();
+          for(let j=Math.min(anchor,i);j<=Math.max(anchor,i);j++)if(events[j]?.code!==1)selected.add(events[j]);
+        }else if(selected.has(event)&&selected.size>1)selected.delete(event);
+        else{selected.add(event);anchor=i;}
+        select(channel,selected.has(event)?i:events.indexOf(selected.values().next().value));
+        mark();return;
+      }
+      if(!selected.has(event)){selected.clear();anchor=i;}
       choose();
+      const indices=events.flatMap((note,j)=>selected.has(note)&&note.code!==1?[j]:[]);
+      const positions=indices.map(j=>codes.indexOf(M.keyCode(events[j].code)));
+      const group=indices.length>1;
       block.setPointerCapture(e.pointerId);
       const rect=block.getBoundingClientRect();
       const edge=Math.min(rect.width*.28,e.pointerType==='touch'?14:8);
-      if(e.clientX-rect.left<=edge||rect.right-e.clientX<=edge){
+      if(!group&&(e.clientX-rect.left<=edge||rect.right-e.clientX<=edge)){
         resizeNote(block,i,e.clientX-rect.left<=edge,e);
         return;
       }
@@ -283,11 +515,12 @@ function createPianoRoll(){
           axis=Math.abs(dx)>Math.abs(move.clientY-y)?'time':'pitch';
         if(axis==='time'){
           const step=Math.min(...song.times);
-          frame=Math.max(0,starts[i]+Math.round(dx/(scale*step))*step);
-          block.style.transform='translateX('+((frame-starts[i])*scale)+'px)';
+          const delta=unit.value==='beats'?snap(starts[i]+dx/scale)-starts[i]:Math.round(dx/(scale*step))*step;
+          frame=starts[i]+Math.max(-starts[indices[0]],delta);
+          for(const j of indices)blocks[j].style.transform='translateX('+((frame-starts[i])*scale)+'px)';
           return;
         }
-        const next=Math.max(0,Math.min(codes.length-2,from+Math.round((move.clientY-y)/height)));
+        const next=from+Math.max(-Math.min(...positions),Math.min(codes.length-2-Math.max(...positions),Math.round((move.clientY-y)/height)));
         if(next===target)return;
         target=next;
         try{
@@ -299,31 +532,63 @@ function createPianoRoll(){
             Math.min(.35,duration(note)/M.fps));
           updateTransport();
         }catch(error){report(error);}
-        block.style.transform='translateY('+((target-from)*height)+'px)';
-        block.textContent=sound(channel,codes[target]);
+        indices.forEach((j,k)=>{
+          blocks[j].style.transform='translateY('+((target-from)*height)+'px)';
+          blocks[j].textContent=sound(channel,codes[positions[k]+target-from]);
+        });
       };
       block.onpointerup=block.onpointercancel=end=>{
         block.onpointermove=block.onpointerup=block.onpointercancel=null;
         block.classList.remove("moving");
-        block.style.transform='';
-        block.textContent=sound(channel,current().events[i].code);
-        if(end.type==='pointerup'&&axis==='time'&&moveNote(i,frame)){changed();audition();}
-        if(end.type==='pointerup'&&target!==from)edit(codes[target],preview);
-        if(end.type==='pointercancel')preview?.stop();
+        for(const j of indices){
+          blocks[j].style.transform='';
+          blocks[j].textContent=sound(channel,events[j].code);
+        }
+        if(end.type==='pointercancel'){preview?.stop();return;}
+        if(!axis&&picking){
+          selected.delete(event);
+          if(selected.size)select(channel,events.indexOf(selected.values().next().value));
+          mark();return;
+        }
+        if(!axis&&group){selected.clear();choose();return;}
+        if(axis==='time'&&(group?moveGroup(indices,frame-starts[i]):moveNote(i,frame))){changed();audition();}
+        if(target!==from){
+          indices.forEach((j,k)=>events[j].code=codes[positions[k]+target-from]);
+          changed(preview);
+        }
       };
     };
   }
+  let listenPointer=null;
+  function endListen(e){
+    if(listenPointer===null||e.pointerId!=null&&e.pointerId!==listenPointer)return;
+    listenPointer=null;
+    stop();
+  }
+  sheet.addEventListener('pointerdown',e=>{
+    if(!sheet.classList.contains('listening')||e.button!==0||!e.isPrimary||e.target.closest('.roll-key'))return;
+    const frame=Math.floor((e.clientX-sheet.getBoundingClientRect().left-keys)/scale);
+    if(frame<0)return;
+    e.preventDefault();
+    e.stopPropagation();
+    sheet.setPointerCapture(e.pointerId);
+    listenPointer=e.pointerId;
+    play(frame,true);
+  },true);
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])sheet.addEventListener(type,endListen);
+  window.addEventListener('blur',endListen);
+  document.addEventListener('visibilitychange',e=>{if(document.hidden)endListen(e);});
+
   function seek(frame){
     startFrame=Math.max(0,Math.round(frame));
     if(!marker)return;
     const x=keys+scale*startFrame+'px';
     marker.style.left=handle.style.left=x;
-    handle.title='Playback starts at frame '+startFrame;
+    handle.title=unit.value==='beats'?'Playback starts at beat '+Number((1+units(startFrame)).toFixed(2)):'Playback starts at frame '+startFrame;
   }
   function draw(){
     if($('roll').hidden)return;
     const track=current();
-    picker.value=channel;
     sheet.dataset.channel=channel;
     codes=noteCodes(channel).reverse();
     pitch.replaceChildren(...codes.map(code=>new Option(sound(channel,code),code)));
@@ -332,15 +597,19 @@ function createPianoRoll(){
     for(const e of track.events){starts.push(total);total+=duration(e);}
     const length=Math.max(...song.tracks.map(t=>t.events.reduce((sum,e)=>sum+duration(e),0)));
     sheet.style.width=(keys+(length+24)*scale)+'px';
-    sheet.style.setProperty('--step',scale*12+'px');
+    const beats=unit.value==='beats';
+    $('beat-setting').hidden=!beats;
+    const interval=beats?beatSize():12;
+    sheet.classList.toggle('beat-grid',beats);
+    sheet.style.setProperty('--step',scale*interval+'px');
     sheet.style.setProperty('--lane',height+'px');
     sheet.style.setProperty('--keys',keys+'px');
     const ruler=part('div','roll-ruler');
-    ruler.append(part('span','roll-key','Frames'));
+    ruler.append(part('span','roll-key',beats?'Beats':'Frames'));
     ruler.title='Click or drag to set playback start';
     const place=e=>{
       const x=e.clientX-ruler.getBoundingClientRect().left-keys;
-      seek(Math.min(Math.max(0,length-1),x/scale));
+      seek(Math.min(Math.max(0,length-1),snap(x/scale)));
     };
     ruler.onpointerdown=e=>{
       if(e.button!==0)return;
@@ -353,10 +622,10 @@ function createPianoRoll(){
       };
     };
     // Keep the ruler lightweight even for long, slow songs.
-    let stride=12;
+    let stride=interval;
     while(stride*scale<42||length/stride>1500)stride*=2;
     for(let f=0;f<=length+24;f+=stride){
-      const tick=part('span','roll-tick',f);
+      const tick=part('span','roll-tick',beats?1+f/interval:f);
       tick.style.left=keys+f*scale+'px';
       ruler.append(tick);
     }
@@ -373,7 +642,7 @@ function createPianoRoll(){
       lane.onclick=e=>{
         if(e.target!==lane)return;
         const frame=(e.clientX-lane.getBoundingClientRect().left-keys)/scale;
-        if(frame>=0)placeNote(code,Math.floor(frame));
+        if(frame>=0&&sheet.classList.contains('drawing'))placeNote(code,Math.floor(snap(frame)));
       };
       return lane;
     });
@@ -417,7 +686,7 @@ function createPianoRoll(){
     track.events.forEach((e,i)=>{
       const name=sound(channel,e.code);
       const block=part('button','roll-note',name);
-      block.title=name+', frame '+starts[i]+', '+duration(e)+' frames';
+      block.title=beats?name+', beat '+(1+units(starts[i]))+', '+units(duration(e))+' beats':name+', frame '+starts[i]+', '+duration(e)+' frames';
       block.setAttribute('aria-label',block.title);
       block.style.left=keys+starts[i]*scale+'px';
       block.style.top=(e.code===1?1:((channel===3?2:3)+codes.indexOf(M.keyCode(e.code)))*height+1)+'px';
@@ -451,7 +720,9 @@ function createPianoRoll(){
   }
   function view(show){
     $('grid').hidden=show;
-    for(const id of ['roll','roll-channel','roll-zoom','scale-label','pitch-label'])$(id).hidden=!show;
+    $('editor').hidden=show;
+    $('beat-setting').hidden=!show||unit.value!=='beats';
+    for(const id of ['roll','roll-zoom','scale-label','roll-unit','roll-tools'])$(id).hidden=!show;
     $('sequence-view').setAttribute('aria-pressed',String(!show));
     $('roll-view').setAttribute('aria-pressed',String(show));
     if(show){draw();center();}
@@ -459,14 +730,23 @@ function createPianoRoll(){
   }
   $('sequence-view').onclick=()=>view(false);
   $('roll-view').onclick=()=>view(true);
-  picker.onchange=()=>{select(+picker.value,Math.max(0,firstNote(song.tracks[+picker.value])));draw();center();};
   pitch.onchange=()=>{if(pitch.value){edit(+pitch.value);center();}};
-  zoom.oninput=()=>{
-    const frame=viewport.scrollLeft/scale;
+  function zoomAt(offset){
+    const frame=(viewport.scrollLeft+offset)/scale;
     scale=+zoom.value;
     draw();
-    viewport.scrollLeft=frame*scale;
-  };
+    viewport.scrollLeft=frame*scale-offset;
+  }
+  zoom.oninput=()=>zoomAt(0);
+  viewport.addEventListener('wheel',e=>{
+    if(!(e.ctrlKey||e.metaKey)||!e.deltaY)return;
+    e.preventDefault();
+    if(e.buttons)return;
+    const offset=Math.max(0,e.clientX-viewport.getBoundingClientRect().left-viewport.clientLeft-keys);
+    if(e.deltaY<0)zoom.stepUp();
+    else zoom.stepDown();
+    if(+zoom.value!==scale)zoomAt(offset);
+  },{passive:false});
   function tick(event,now){
     if($('roll').hidden||!event)return;
     const frame=starts[event.index]+(now-event.time)*M.fps*speed;
@@ -476,5 +756,5 @@ function createPianoRoll(){
     if(x<viewport.scrollLeft||x>viewport.scrollLeft+viewport.clientWidth-keys-4)
       viewport.scrollLeft=x-12;
   }
-  return {detectScale,draw,center,tick,seek,get start(){return startFrame;},reset(){if(line)line.hidden=true;}};
+  return {restoreSelection,detectScale,draw,center,tick,seek,get start(){return startFrame;},reset(){if(line)line.hidden=true;}};
 }

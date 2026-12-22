@@ -4,8 +4,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
 <title>GB ASM Music Editor</title>
-<link rel="stylesheet" href="music-Editor.css?v=26">
+<link rel="stylesheet" href="music-Editor.css?v=37">
 <link rel="stylesheet" href="../trep/assembly.css">
+<link rel="stylesheet" href="../trep/editor-tooltip.css">
+<script defer src="../trep/editor-tooltip.js"></script>
 <body>
 <script>if(parent!==window&&location.search==='?trep')document.body.hidden=true;</script>
 <header>
@@ -27,7 +29,11 @@
   <div id="effects" hidden>
     <section>
       <h2>Sound effects</h2>
-      <div class="buttons fx-toolbar"><select id="fx-preset" aria-label="Effect preset"></select>
+      <input id="fx-search" type="search" aria-label="Search effects" placeholder="Search effects">
+      <div id="fx-library"></div>
+    </section>
+    <section class="fx-editor">
+      <div class="buttons fx-toolbar"><h2 id="fx-name"></h2><select hidden id="fx-preset" aria-label="Effect preset"></select>
         <button id="fx-play" class="primary" aria-label="Play" title="Play">
           <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path d="M5 2L18 10L5 18Z"/>
@@ -39,10 +45,17 @@
         <label>Channel<select id="fx-channel"><option>Pulse 1</option><option>Pulse 2</option><option>Wave</option><option>Noise</option></select></label>
         <label id="fx-wave-label">Waveform<select id="fx-wave"><option>Triangle</option><option>Saw</option><option>Square</option></select></label>
       </div>
-      <h2>Steps</h2>
-      <div class="buttons" id="fx-steps"></div>
+      <div class="step-heading"><h2>Steps</h2><output id="step-position"></output></div>
+      <div class="buttons" id="fx-steps" title="Select a step to edit its sound"></div>
+      <div class="sound-caption"><strong id="fx-graph-name"></strong><small id="fx-graph-scale"></small></div>
+      <svg id="fx-graph" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs><pattern id="fx-grid" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M40 0H0V20" fill="none" stroke="#35516a"/></pattern></defs>
+        <rect width="400" height="100" fill="url(#fx-grid)"/>
+        <path id="fx-fill" fill="#40ccac" opacity=".16"/>
+        <path id="fx-line" stroke="#70ebca" stroke-width="2.5" fill="none" vector-effect="non-scaling-stroke"/>
+      </svg>
       <div id="fx-controls" class="fields"></div>
-      <div class="buttons"><button id="fx-add">Add step</button><button id="fx-remove">Remove step</button></div>
+      <div class="buttons"><button id="fx-add">Duplicate step</button><button id="fx-remove">Remove step</button></div>
     </section>
     <section>
       <h2>Register writes</h2>
@@ -56,7 +69,8 @@
         <path d="M5 2L18 10L5 18Z"/>
       </svg>
     </button>
-    <label>Preview speed <select id="speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1½×</option></select></label>
+    <div id="channel-strip" role="group" aria-label="Channels"></div>
+    <label><span>Preview speed</span> <select id="speed" aria-label="Preview speed"><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1½×</option></select></label>
     <label><input id="repeat" type="checkbox" checked> Repeat</label>
     <output id="time">0.00 s</output>
     <span id="source">Standalone preview</span>
@@ -67,9 +81,21 @@
       <div class="buttons view-bar" role="group" aria-label="Music view">
         <button id="sequence-view" aria-pressed="true">Tracker</button>
         <button id="roll-view" aria-pressed="false">Piano roll</button>
-        <select id="roll-channel" aria-label="Piano roll channel" hidden></select>
-        <label id="scale-label" hidden>Scale <select id="roll-scale"><option value="">Off</option></select></label>
-        <label id="roll-zoom" hidden>Zoom <input type="range" min="2" max="18" value="6" aria-label="Pixels per frame"></label>
+        <div class="roll-tools" role="group" aria-label="Edit history">
+          <button id="undo-note" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
+          <button id="redo-note" aria-label="Redo" title="Redo (Ctrl/Cmd+Shift+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l6 6-6 6m6-6H10a6 6 0 0 0-6 6v2"/></svg></button>
+        </div>
+        <div class="roll-tools" id="roll-tools" role="group" aria-label="Piano roll tools" hidden>
+          <button id="roll-draw" aria-label="Draw" title="Draw (P)" data-tool="drawing" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1-5L17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20zM14 6l4 4"/></svg></button>
+          <button id="roll-erase" aria-label="Erase" title="Erase without shifting notes (E)" data-tool="erasing" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15 14 4a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L11 21H8l-5-5zM8 10l7 7M10 21h11"/></svg></button>
+          <button id="roll-multi" aria-label="Select" title="Select (hold Ctrl/Cmd)" data-tool="selecting" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V3h4m4 0h2m4 0h4v4m0 4v2m0 4v4h-4m-4 0h-2m-4 0H3v-4m0-4v-2"/></svg></button>
+          <button id="roll-slice" aria-label="Slice" title="Slice (hold S)" data-tool="slicing" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 8l13 13M8 16 21 3"/></svg></button>
+          <button id="roll-listen" aria-label="Audition" title="Hold to play from the pointer (A)" data-tool="listening" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+        </div>
+        <label id="scale-label" hidden>Scale <select id="roll-scale" title="Highlight pitches in this scale"><option value="">Off</option></select></label>
+        <select id="roll-unit" aria-label="Timeline units" hidden><option value="frames">Frames</option><option value="beats">Beats</option></select>
+        <label id="beat-setting" hidden>Frames per beat <input id="beat-length" title="Set the beat grid without changing note durations" type="number" min="1" max="256" value="30"></label>
+        <label id="roll-zoom" title="Ctrl or Cmd + mouse wheel over the piano roll" hidden>Zoom <input type="range" min="2" max="18" value="6" aria-label="Pixels per frame"></label>
       </div>
       <div id="roll" hidden>
         <div id="roll-scroll" tabindex="0" aria-label="Piano roll">
@@ -101,23 +127,29 @@
   </div>
 </main>
 <dialog id="instrument" aria-labelledby="instrument-title">
-  <h2 id="instrument-title">Channel sound</h2>
-  <label id="scope-label">Apply to <select id="scope"></select></label>
-  <label>Find a sound<input id="sound-search" type="search" placeholder="Search by name, shape or song"></label>
-  <div id="sound-list" class="buttons"></div>
-  <label>Preview pitch<select id="test-pitch"><option value="">From sequence</option><option value="26">C3</option><option value="50">C4</option><option value="74">C5</option></select></label>
-  <div id="pulse-controls">
-    <label>Pulse width<select id="duty">
-      <option>12.5% (Thin)</option><option>25% (Bright)</option>
-      <option>50% (Full)</option><option>75% (Wide)</option>
-    </select></label>
-    <label>Starting volume<input type="range" min="0" max="15" id="volume"></label>
-    <output id="volume-value" for="volume"></output>
-    <div class="fields">
-      <label>Volume shape<select id="shape"><option>Steady</option><option>Fade out</option><option>Fade in</option></select></label>
-      <label>Fade speed<select id="pace"></select></label>
-    </div>
+  <div class="sound-heading">
+    <h2 id="instrument-title">Channel sound</h2>
+    <label id="scope-label">Apply to <select id="scope"></select></label>
   </div>
+  <div class="sound-body">
+    <div class="sound-bank">
+      <input id="sound-search" aria-label="Find a sound" type="search" placeholder="Search sounds or songs">
+      <div id="sound-list"></div>
+    </div>
+    <div class="sound-settings">
+      <div class="sound-caption"><strong id="graph-name"></strong><small id="graph-scale"></small></div>
+      <svg id="sound-graph" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+        <defs><pattern id="sound-grid" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M40 0H0V20" fill="none" stroke="#35516a"/></pattern></defs>
+        <rect width="400" height="100" fill="url(#sound-grid)"/>
+        <path id="sound-fill" fill="#40ccac" opacity=".16"/>
+        <path id="sound-line" stroke="#70ebca" stroke-width="2.5" fill="none" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div id="pulse-controls">
+        <strong>Duty cycle</strong>
+        <div id="duty" role="group" aria-label="Duty cycle"></div>
+        <label>Initial volume <output id="volume-value" for="volume"></output><input type="range" min="0" max="15" id="volume"></label>
+        <label>Volume sweep <output id="sweep-value" for="sweep"></output><input type="range" min="-7" max="7" id="sweep" title="Negative fades out, positive fades in. Zero holds the volume."></label>
+      </div>
   <div id="wave-controls">
     <label>Waveform<select id="waveform"></select></label>
     <label>Output level<select id="level"><option>Silent</option><option>100%</option><option>50%</option><option>25%</option></select></label>
@@ -126,17 +158,23 @@
     <summary>Advanced</summary>
     <label>Instrument bytes ($9D) <input id="params" size="11" maxlength="11" spellcheck="false"></label>
   </details>
-  <div class="buttons"><button id="preview-sound">Preview</button><button id="cancel-params">Cancel</button><button id="apply-params" class="primary">Apply sound</button></div>
+    </div>
+  </div>
+  <div class="sound-actions">
+    <button id="preview-sound" title="Play sound" aria-label="Play sound"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M5 2L18 10L5 18Z"/></svg></button>
+    <select id="test-pitch" aria-label="Preview pitch"><option value="">From sequence</option><option value="26">C3</option><option value="50">C4</option><option value="74">C5</option></select>
+    <button id="cancel-params">Cancel</button><button id="apply-params" class="primary">Apply sound</button>
+  </div>
 </dialog>
 <script src="audio-layout.js?v=2"></script>
 <script src="engine.js?v=9"></script>
-<script src="piano-roll.js?v=10"></script>
+<script src="piano-roll.js?v=20"></script>
 <script src="../trep/editor-dialog.js?v=3"></script>
-<script src="music-Editor.js?v=30"></script>
+<script src="music-Editor.js?v=40"></script>
 <script src="rom-effects.js?v=5"></script>
 <script src="../trep/assembly.js"></script>
-<script src="effects.js?v=6"></script>
-<script src="session.js?v=5"></script>
+<script src="effects.js?v=10"></script>
+<script src="session.js?v=9"></script>
 <script src="trep-patches.js"></script>
-<script src="trep-view.js?v=20261223-7"></script>
+<script src="trep-view.js?v=20261223-13"></script>
 </html>
