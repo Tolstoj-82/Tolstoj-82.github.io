@@ -54,3 +54,117 @@ test('invalid input cannot hang the list walker or silently discard sections',()
   assert.throws(()=>M.parse('db $A1, $02, 0, $A2, $04, 0'),/one section/);
   assert.throws(()=>M.parse('db $A1, $03, 0'),/Unsupported/);
 });
+
+test('a later channel can stop the song before another section runs into unrelated bytes',()=>{
+  const data=fixture();
+  data.set([0xa0,50,52,54,56,11],0x7140);
+  const song=M.songAt(M.tables(data),1);
+  assert.deepEqual(song.tracks[0].events.map(e=>e.code),[50,52,54,56]);
+  data[0x7144]=11;
+  assert.throws(()=>M.songAt(M.tables(data),1),/Unsupported/);
+});
+test('instrument-only sections carry settings into the next section',()=>{
+  const data=fixture();
+  data.set([157,96,0,129,0],0x7140);
+  const song=M.songAt(M.tables(data),1);
+  assert.deepEqual(song.tracks[0].events[0].prefix,[157,96,0,129,163]);
+});
+test('the wave pitch after a tempo byte survives a timing edit and export',()=>{
+  const song=M.parse('db $A2,$A4,$3E,0',null,2);
+  const events=song.tracks[2].events;
+  assert.deepEqual(events.map(e=>e.code),[164,62]);
+  events[0].tempo=3;
+  const edited=M.parse(M.encode(song)).tracks[2].events;
+  assert.deepEqual(edited.map(e=>[e.code,e.tempo]),[[164,3],[62,2]]);
+});
+
+test('noise records use driver register order and hardware length enable',()=>{
+  const data=fixture();
+  data.set([0xb1,0,0x29,1,0xc0],0x6e94+11);
+  assert.deepEqual(M.noiseHit(11,{data}),{env:0xb1,poly:1,limit:23/256});
+  data[0x6e94+11+4]=0x80;
+  assert.equal(M.noiseHit(11,{data}).limit,Infinity);
+  assert.equal(M.noiseHit(6).limit,6/256);
+  assert.equal(M.noiseHit(16).env,0x61);
+});
+test('noise averages clock transitions and handles short mode',()=>{
+  for(const poly of [0,1,8]){
+    const fast=M.noiseGenerator(poly,524288);
+    const slow=M.noiseGenerator(poly,32768);
+    for(let i=0;i<200;i++){
+      let total=0;
+      for(let j=0;j<16;j++)total+=fast();
+      assert.equal(slow(),total/16);
+    }
+  }
+});
+
+const readRomEffects=require('./rom-effects.js');
+test('effects require a matching driver and read register values from the loaded bank',()=>{
+  const data=fixture(),engine=M.tables(data);
+  assert.deepEqual(readRomEffects(engine),[]);
+  [0x65aa,0x65c6,0x66fc,0x6628,0x6734,0x66af,0x65f1,0x6654].forEach((v,i)=>data.writeUInt16LE(v,0x6480+2*i));
+  [0x67d4,0x67dc,0x679d,0x67a5].forEach((v,i)=>data.writeUInt16LE(v,0x64a0+2*i));
+  data.set([0x21,0x85,0xb3,0x66,0xc7],0x6623);
+  data[0x6639]=4;
+  data.set([0,0x92,0x45,0x80],0x6745);
+  data[0x680c]=0xd0;
+  data[0x67fe]=0x60;
+  data[0x6833]=30;
+  const effects=readRomEffects(engine);
+  const gameOver=readRomEffects(engine,13).find(([name])=>name==='Game over')[2];
+  assert.equal(gameOver.frames,30);
+  assert.equal(gameOver.delta.length,30);
+  assert.deepEqual(gameOver.delta.slice(0,3),[0,127,129]);
+  assert.equal(effects.length,14);
+  const clear=effects.find(([name])=>name==='Clear four lines').slice(2);
+  assert.deepEqual(clear.map(s=>s.channel),[0,0,0,0,2,2,2,2]);
+  assert.deepEqual(clear.map(s=>s.frames),[4,7,4,9,9,10,4,9]);
+  const move=effects.find(([name])=>name==='Move piece')[2];
+  assert.deepEqual([move.frames,move.width,move.pitch,move.volume,move.length,move.timed],[4,2,0x766,11,5,true]);
+  const land=effects.find(([name])=>name==='Piece lands')[2];
+  assert.deepEqual([land.clock,land.divider,land.volume],[4,5,9]);
+  assert.equal(effects.find(([name])=>name==='Rocket fire').length-2,37);
+});
+
+test('relocated headers, driver operands and explicit audio metadata',()=>{
+  const data=fixture();
+  for(let n=0;n<17;n++){
+    const header=0x7400+24*n;
+    data.copy(data,header,0x6f3f+11*n,0x6f3f+11*n+11);
+    data.writeUInt16LE(header,0x64b0+n*2);
+  }
+  data.set([0x21,0x84,0x7e],0x6caa);
+  data.set([0x21,0x16,0x7f],0x6cc0);
+  const detected=M.tables(data);
+  assert.equal(detected.pitchTable,0x7e86);
+  assert.equal(detected.noiseTable,0x7f17);
+  assert.equal(M.songAt(detected,17).flags,16);
+  data.copy(data,0x6000,0x64b0,0x64d2);
+  const override=M.tables(data,{songTable:'6000',pitchTable:'6E04',defaultWave:0x7000});
+  assert.equal(override.index,0x6000);
+  assert.equal(override.pitchTable,0x6e04);
+  assert.equal(override.waves[0],0x7000);
+  assert.throws(()=>M.tables(data,{songTable:'FFFF'}),/Invalid audio/);
+});
+
+test('either RGBDS companion can locate the same audio tables',()=>{
+  const {parseRgbdsSymbols,audioLayoutFromSymbols}=require('./audio-layout.js');
+  const sym='01:6200 SongsSoundChannelsData\n01:61d0 SquareSoundEffectTable_Init\n01:7e86 FrequencyTable';
+  const map='ROMX bank #1:\n  $6200 = SongsSoundChannelsData\n  $61d0 = SquareSoundEffectTable_Init\n  $7e86 = FrequencyTable';
+  for(const symbols of [parseRgbdsSymbols(sym),parseRgbdsSymbols('',map)]){
+    assert.deepEqual(audioLayoutFromSymbols(symbols),{songTable:0x6200,effectTable:0x61d0,pitchTable:0x7e86});
+  }
+});
+
+test('Song titles follow header addresses from either linker format',()=>{
+  const {parseRgbdsSymbols,audioLayoutFromSymbols}=require('./audio-layout.js');
+  const data=fixture();
+  for(const args of [['01:6f6b SongTitle_Midnight_Run'],['','ROMX bank #1:\n  $6f6b = SongTitle_Midnight_Run']]){
+    const engine=M.tables(data,audioLayoutFromSymbols(parseRgbdsSymbols(...args)));
+    assert.equal(M.songTitle(engine,5),'Midnight Run');
+    assert.equal(M.songTitle(engine,17),'2-Player Results');
+  }
+  const generic=audioLayoutFromSymbols(parseRgbdsSymbols('01:6f6b Song5_SoundData'));
+  assert.equal(M.songTitle(M.tables(data,generic),5),'A-Type (Korobeiniki)');
+});

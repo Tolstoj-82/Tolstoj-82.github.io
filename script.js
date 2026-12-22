@@ -1,6 +1,12 @@
 document.addEventListener("DOMContentLoaded", () => {
   const shrinkingHeader = document.querySelector('header.workbench-header');
   if (shrinkingHeader) {
+    // Keep sticky controls flush with the current header height.
+    const syncHeaderHeight = () => {
+      document.documentElement.style.setProperty('--sticky-header-height', shrinkingHeader.getBoundingClientRect().height + 'px');
+    };
+    syncHeaderHeight();
+    new ResizeObserver(syncHeaderHeight).observe(shrinkingHeader);
     let scrollFrame = 0;
     let headerAnimationUntil = 0;
     let headerAnimationTimer;
@@ -25,6 +31,33 @@ document.addEventListener("DOMContentLoaded", () => {
     }, { passive: true });
     window.addEventListener('pageshow', updateHeaderSize);
     updateHeaderSize();
+  }
+
+  function addSearchToggle(controls) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'search-collapse';
+    button.innerHTML = '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>';
+    const setExpanded = expanded => {
+      button.setAttribute('aria-expanded', String(expanded));
+      button.setAttribute('aria-label', expanded ? 'Collapse search' : 'Expand search');
+      controls.classList.toggle('search-collapsed', !expanded);
+      const focused = document.activeElement === button;
+      (expanded ? controls : shrinkingHeader).append(button);
+      if (focused) button.focus({ preventScroll: true });
+    };
+    setExpanded(true);
+    button.addEventListener('click', () => setExpanded(button.getAttribute('aria-expanded') !== 'true'));
+    const updateStickyState = () => {
+      const rect = controls.getBoundingClientRect();
+      const stuck = rect.width > 0 && Math.abs(rect.top - shrinkingHeader.getBoundingClientRect().bottom) < 1;
+      controls.classList.toggle('is-stuck', stuck);
+      if (!stuck && controls.classList.contains('search-collapsed')) setExpanded(true);
+    };
+    const observer = new ResizeObserver(updateStickyState);
+    observer.observe(controls);
+    observer.observe(shrinkingHeader);
+    window.addEventListener('scroll', updateStickyState, { passive: true });
   }
 
   const linkTip = document.createElement('span');
@@ -943,6 +976,7 @@ document.addEventListener("DOMContentLoaded", () => {
         controls.append(toolFilters.panel);
       }
       controls.append(resultCount, createDirectoryDivider());
+      addSearchToggle(controls);
       panel.prepend(controls);
 
       const filterItems = () => {
@@ -1008,7 +1042,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const marker = document.createComment('Header tab location');
     tabList.before(marker);
     const updateTabLocation = () => {
-      document.documentElement.style.setProperty("--directory-top", siteHeader.offsetHeight + "px");
       // Measure an invisible copy in its desktop context even while tabs are in the menu.
       const measure = tabList.cloneNode(true);
       measure.querySelector('#tool-categories')?.remove();
@@ -1174,6 +1207,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const { games, contributorOrder } = await window.loadCatalog("games");
       window.renderGameDirectory(gamesPanel, games, contributorOrder);
+      addSearchToggle(gamesPanel.querySelector(".directory-controls"));
     } catch (error) {
       gamesPanel.textContent = "Game and patch data could not be loaded.";
       console.error(error);
@@ -1968,6 +2002,7 @@ document.addEventListener("DOMContentLoaded", () => {
       search.addEventListener("input", filterPlayers);
       achievementFilter.element.addEventListener("change", filterPlayers);
       countryFilter.element.addEventListener("change", filterPlayers);
+      addSearchToggle(controls);
       peoplePanel.append(controls);
       renderPlayers(players);
     } catch (error) {

@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mind Mapper</title>
 <link rel="icon" href="map.svg">
-<link rel="stylesheet" href="style.css?v=20261221-21">
+<link rel="stylesheet" href="style.css?v=20261222-1">
 <link rel="stylesheet" href="../../assets/styles/language-switch.css">
 <header>
  <a href="index.html" title="Mind Mapper"><img src="map.svg" width="38" alt="Mind Mapper"></a>
@@ -29,6 +29,7 @@
  <div class="export">
   <button id="export" aria-expanded="false" aria-controls="formats">File ▾</button>
   <div id="formats" hidden>
+   <button id="compactFresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 13h6m-3-3v6"/></svg>New map</button>
    <button id="saveLocal">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l5 5v13H3V3zM8 3v6h8V3M7 21v-8h10v8"/></svg>
     Save a copy
@@ -57,7 +58,6 @@
   <input hidden type="file" id="jsonFile" accept=".json,application/json">
  </div>
  <button id="fresh">New map</button>
- <button class="primary" id="add">+ Add idea</button>
 </header>
 <main aria-label="Mind map">
  <div id="world"><svg id="links" aria-hidden="true"></svg></div>
@@ -102,18 +102,23 @@
 <dialog aria-labelledby="heading">
  <form>
   <h2 id="heading"></h2>
+  <div id="editingNode" hidden></div>
   <div id="fields">
    <label>Idea<textarea id="idea" rows="2" required maxlength="80" autocomplete="off"></textarea></label>
-   <label class="line"><input type="checkbox" id="skip"> Cross out this idea and its sub-branches</label>
-   <label class="line" id="highlightRow"><input type="checkbox" id="highlight"> Highlight this idea and its sub-branches</label>
    <fieldset>
     <legend>Group</legend>
-    <select id="group" aria-label="Group"></select>
-    <label>Group name<input id="groupName" maxlength="24" required pattern=".*\S.*"></label>
+    <div class="group-combo">
+     <input id="groupName" aria-label="Group name" maxlength="24" required pattern=".*\S.*" autocomplete="off">
+     <button type="button" id="group" aria-label="Select group" aria-haspopup="listbox" aria-controls="groupOptions"></button>
+     <div id="groupOptions" class="picker" popover role="listbox" aria-label="Group"></div>
+    </div>
     <div class="styles">
-     <label>Fill<input type="color" id="fill"></label>
-     <label>Border<input type="color" id="border"></label>
-     <label>Style<select id="line"><option value="Solid">Solid</option><option value="Dashed">Dashed</option><option value="Dotted">Dotted</option><option value="None">None</option></select></label>
+     <div><span id="fillLabel">Fill</span><div id="fill" role="radiogroup" aria-labelledby="fillLabel"></div></div>
+
+     <div><label for="line">Style</label>
+      <button type="button" id="line" aria-haspopup="listbox" aria-controls="lineOptions"></button>
+      <div id="lineOptions" class="picker" popover role="listbox" aria-label="Style"></div>
+     </div>
     </div>
     <small>Style changes apply to the whole group.</small>
    </fieldset>
@@ -132,10 +137,6 @@
   <option value="22" selected>Standard · 22 px</option>
   <option value="44">Wide · 44 px</option>
  </select></label>
- <details>
-  <summary>Group styles</summary>
-  <div id="groups"></div>
- </details>
  <div class="actions"><button id="done" class="primary">Done</button></div>
 </dialog>
 <dialog id="batch" aria-labelledby="batchHeading">
@@ -193,6 +194,6 @@
  <div id="localList"></div>
  <div class="actions"><button id="closeLocal">Close</button></div>
 </dialog>
-<script src="language.js?v=20261221-18"></script>
-<script src="map.js?v=20261221-20"></script>
+<script src="language.js?v=20261222-1"></script>
+<script src="map.js?v=20261222-1"></script>
 </html>

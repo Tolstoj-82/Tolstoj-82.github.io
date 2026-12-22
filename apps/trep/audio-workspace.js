@@ -1,0 +1,95 @@
+'use strict';
+(()=>{
+  const nav=document.getElementById('workspaces');
+  let file,frame,port,view='rom';
+  document.addEventListener('trepromloaded',({detail})=>{
+    file=detail;
+    let piano=false,effects=false;
+    try{
+      const engine=GBMusicEngine.tables(detail.bytes,detail.audio);
+      effects=readRomEffects(engine).length>0;
+      for(let n=1;engine.index&&n<=17;n++){
+        try{GBMusicEngine.songAt(engine,n);piano=true;break;}
+        catch{/* A single unreadable song need not disable the entire roll. */}
+      }
+    }catch(error){console.info('TREP audio unavailable:',error.message);}
+    nav.querySelector('[data-view="piano"]').hidden=!piano;
+    nav.querySelector('[data-view="effects"]').hidden=!effects;
+    nav.hidden=!piano&&!effects;
+    port?.close();
+    frame?.remove();
+    frame=port=null;
+    show('rom');
+  });
+
+  function openAudio(){
+    frame=document.createElement('iframe');
+    frame.id='trep-audio';
+    frame.title='TREP 2.0 audio editor';
+    frame.src='../music-editor/index.html?trep';
+    frame.addEventListener('load',()=>{
+      const pipe=new MessageChannel();
+      port=pipe.port1;
+      port.onmessage=applyAudio;
+      frame.contentWindow.postMessage('trep-audio',location.protocol==='file:'?'*':location.origin,[pipe.port2]);
+      sync();
+    });
+    document.body.append(frame);
+  }
+
+  function applyAudio({data:{changes,notice}}){
+    if(!Array.isArray(changes)||!changes.length)return;
+    const edits=[];
+    for(const [offset,before,after] of changes){
+      if(!Number.isInteger(offset)||offset<0x4000||offset>=0x8000||
+         !Number.isInteger(after)||after<0||after>255)return;
+      const addr=offset.toString(16).padStart(4,'0').toUpperCase();
+      const cell=document.getElementById(addr);
+      if(!cell?.classList.contains('hexValueCell')||isProtectedRomAddress(addr)||
+         parseInt(cell.textContent,16)!==before){
+        port.postMessage({error:'ROM data changed. Reopen this workspace to reload the bank.'});
+        return;
+      }
+      edits.push([cell,after.toString(16).padStart(2,'0').toUpperCase()]);
+    }
+    if(!confirm('Apply '+edits.length+' audio byte(s) to the working ROM? '+notice))return;
+    for(const [cell,value] of edits){
+      cell.textContent=value;
+      cell.dataset.previousValue=value;
+      cell.classList.add('edited');
+    }
+    updateChecksums(false);
+    addToLog('Audio edits applied at '+edits.map(([cell])=>'$'+cell.id).join(', '));
+    port.postMessage({applied:changes});
+  }
+
+  function sync(){
+    if(!port)return;
+    if(view==='rom'){port.postMessage({view});return;}
+    // Read the working bank, including any unsaved changes in the hex editor.
+    const bytes=file.bytes.slice(0,32768);
+    const rows=document.getElementById('hexViewer').rows;
+    for(let i=0x4000;i<bytes.length;i++){
+      const cell=rows[1+(i>>4)].cells[1+(i&15)];
+      const value=parseInt(cell.textContent,16);
+      if(Number.isFinite(value))bytes[i]=value;
+    }
+    port.postMessage({view,bytes,name:file.filename,layout:file.audio},[bytes.buffer]);
+  }
+
+  function show(next){
+    const wasRom=view==='rom';
+    view=next;
+    const audio=view!=='rom';
+    document.body.classList.toggle('audio-open',audio);
+    for(const button of nav.children)button.setAttribute('aria-pressed',String(button.dataset.view===view));
+    if(audio&&!frame)openAudio();
+    if(frame)frame.hidden=!audio;
+    if(!wasRom&&audio)port?.postMessage({view});
+    else sync();
+  }
+  nav.addEventListener('click',event=>{
+    const next=event.target.dataset.view;
+    if(next&&next!==view)show(next);
+  });
+})();

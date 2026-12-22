@@ -114,10 +114,6 @@ main:has(.reparent.dragging) .reparent{pointer-events:none}
 footer{position:fixed;bottom:22px;left:22px;right:22px;justify-content:space-between;pointer-events:none}
 section{pointer-events:auto;background:white;border-radius:15px;box-shadow:0 4px 20px #20224412;border:1px solid #e1e2ed;padding:5px;gap:2px}
 #zoom{margin-left:auto}
-#preferences summary{margin-top:16px;padding:8px 0;cursor:pointer;font-weight:550}
-#groups{display:flex;flex-wrap:wrap;font-size:14px}
-#groups button{display:flex;align-items:center;gap:7px;padding:9px}
-i{width:15px;height:15px;border-radius:5px;border:2px solid}
 #fit{min-width:72px}
 #fitScreen{display:grid;place-items:center;padding:10px;color:#5745cb;background:#eeedf8}
 #fitScreen:hover{background:#ded9ff}
@@ -130,8 +126,30 @@ input[type=color]{height:42px;padding:3px}
 input[type=checkbox]{accent-color:#5745cb;width:18px;height:18px}
 .line{margin:16px 0;font-size:15px}
 fieldset{border:1px solid #dedfe9;border-radius:13px;padding:12px}
-#group{margin-bottom:12px}
-.styles{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:10px;margin:14px 0 9px}
+.group-combo{position:relative;margin:5px 0 12px}
+.group-combo #groupName{margin:0;padding-right:44px}
+.group-combo #group{position:absolute;inset:0 0 0 auto;width:40px;height:100%}
+#line{margin-top:5px;width:100%;height:42px;border:1px solid #cdd0df;border-radius:9px;display:flex;align-items:center;gap:14px}
+#line::after{content:"";width:8px;height:8px;border:solid #5745cb;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.picker{position:fixed;inset:auto;margin:0;padding:4px;border:1px solid #d5d9e7;border-radius:10px;background:white;color:#222843;box-shadow:0 6px 24px #17244526;overflow:auto}
+.picker button{display:flex;width:100%;height:38px;align-items:center;text-align:left;overflow:hidden;text-overflow:ellipsis}
+.picker [aria-selected=true]{background:#eeedf8;color:#5745cb}
+.picker button:focus-visible{outline:2px solid #5745cb;outline-offset:-2px}
+.stroke-sample{flex:1;border-top:3px solid var(--preview-border)}
+.group-combo::after{content:"";position:absolute;right:15px;top:calc(50% - 6px);width:8px;height:8px;border:solid #5745cb;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+
+dialog.floating{position:fixed;z-index:18;border:1px solid #d5d9e7;box-shadow:0 10px 36px #17163726}
+.floating #heading{cursor:grab;user-select:none;touch-action:none;display:flex;align-items:center;gap:12px;margin:-12px -12px 0;padding:12px}
+.floating #heading::before{content:"";width:12px;height:20px;background:radial-gradient(circle,#777d94 1.5px,transparent 1.7px) 0 0/6px 6px}
+.floating #heading:active{cursor:grabbing}
+#editingNode{color:#686c82;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:-6px 0 16px}
+#message:empty{display:none}
+#fill{display:flex;align-items:center;justify-content:space-between;height:42px;margin-top:5px;gap:4px}
+#fill input{appearance:none;cursor:pointer;margin:0;width:28px;height:28px;border:1px solid #22284338;border-radius:50%}
+#fill input:checked{outline:2px solid #5745cb;outline-offset:2px}
+#fill input:focus-visible{box-shadow:0 0 0 6px #5745cb38}
+.styles{display:grid;grid-template-columns:minmax(156px,1.3fr) 1fr;gap:16px;margin:14px 0 9px}
+@media(max-width:420px){.styles{grid-template-columns:1fr;gap:6px}#fill{justify-content:start;gap:14px}}
 .actions{justify-content:flex-end;margin-top:20px}
 [hidden]{display:none!important}
 @media(max-width:720px){
@@ -234,7 +252,7 @@ footer:has(#touchTools:not([hidden]),#frameTools:not([hidden])){justify-content:
  .node button.name{cursor:pointer}
  button{touch-action:manipulation}
  dialog{max-height:90dvh;padding:18px}
- #formats button,.actions button,#zoom button,#groups button{min-height:42px}
+ #formats button,.actions button,#zoom button{min-height:42px}
  #formats{z-index:6}
  footer{bottom:max(10px,env(safe-area-inset-bottom))}
  #zoom{flex-shrink:0}
@@ -277,6 +295,7 @@ dialog{max-height:calc(100dvh - 16px);overflow:auto}
  #undo{grid-column:4;grid-row:1}
  #redo{grid-column:1;grid-row:2}
  #selectMode{grid-column:2;grid-row:2}
+ #fresh{grid-column:4/-1;grid-row:2}
  #formats{position:fixed;top:94px;left:auto;right:8px}
  #export{width:100%}
  main{top:94px}
@@ -287,5 +306,32 @@ dialog{max-height:calc(100dvh - 16px);overflow:auto}
  #redo{grid-column:5;grid-row:1;justify-self:start}
  #selectMode{grid-column:1/3}
  .export{grid-column:3/5}
+ #fresh{grid-column:5/-1}
  #quickSave,#quickOpen{padding:6px}
+}
+
+#formats #compactFresh{display:none}
+@media (orientation:landscape) and (max-height:540px){
+ header{display:flex;height:46px;padding:2px max(5px,env(safe-area-inset-right)) 2px max(5px,env(safe-area-inset-left));gap:3px}
+ header a,header h1,#status{display:none}
+ header #language{order:1;margin-left:auto;--slot:44px;--pad:2px}
+ header #language .language-thumb{font-size:12px;padding-left:17px}
+ header #language img{left:4px;width:14px;height:10px}
+ header #language button{font-size:12px}
+ header>button,#export,#settings,#quickSave,#quickOpen,#undo,#redo{min-width:40px;height:40px;padding:4px 7px;font-size:14px}
+ #undo,#redo{font-size:22px}
+ #formats{position:fixed;top:46px;right:8px;left:auto;max-height:calc(100dvh - 54px)}
+ main{top:46px}
+ footer{bottom:4px}
+ #zoom{padding:2px}
+ #zoom button{padding:5px 8px;min-height:36px}
+}
+@media (orientation:landscape) and (max-height:540px) and (max-width:620px){
+ #fresh{display:none}
+ #formats #compactFresh{display:flex}
+}
+@media (orientation:landscape) and (max-height:540px) and (max-width:490px){
+ header{gap:0}
+ header>button,#export,#settings,#quickSave,#quickOpen,#undo,#redo{min-width:32px;padding-inline:3px;font-size:13px}
+ #undo,#redo{font-size:20px}
 }

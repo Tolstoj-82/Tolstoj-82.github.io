@@ -1,5 +1,5 @@
 'use strict';
-const M=TetrisMusic, $=id=>document.getElementById(id);
+const M=GBMusicEngine, $=id=>document.getElementById(id);
 const titles=['Square 1','Square 2','Wave','Noise'];
 let engine=null, song=M.empty(), channel=0, row=0, dirty=false;
 let context, timer, startTime, playing=false, voices=[], buses=[], speed=1;
@@ -10,7 +10,7 @@ function message(text,error=false){
 }
 function report(e){message(e.message,true);}
 function initial(c){
-  if(c===2)return [0xe9,0x6e,0x20];
+  if(c===2){const addr=engine?.waves[0]??0x6ee9;return [addr&255,addr>>8,0x20];}
   return c===3?[]:[0x92,0,c===0?0x80:0x40];
 }
 function instrument(e,prev){
@@ -34,6 +34,7 @@ function example(){
 }
 function sound(c,b){
   if(b===1)return 'Rest';
+  if(b===0xa4)return M.pitch(b,engine)+' ($A4)';
   return c===3?'Hit '+((b-1)/5):M.pitch(b,engine);
 }
 function duration(e){return song.times[e.tempo];}
@@ -42,6 +43,9 @@ function paramsAtRow(){
   let params=initial(channel);
   for(let i=0;i<=row;i++)params=instrument(current().events[i],params);
   return params;
+}
+function noteCodes(c){
+  return c===3?[1,6,11,16]:[1,...Array.from({length:72},(_,k)=>2*k+2)];
 }
 function noteCell(c,i){
   const t=song.tracks[c],e=t.events[i];
@@ -53,7 +57,8 @@ function noteCell(c,i){
   function activate(){
     if(channel!==c||row!==i)select(c,i);
     if(picker.options.length>1)return;
-    const codes=c===3?[1,6,11,16]:[1,...Array.from({length:72},(_,k)=>2*k+2)];
+    const codes=noteCodes(c);
+    if(e?.code===0xa4)codes.push(e.code);
     const options=codes.map(code=>new Option(sound(c,code),code));
     if(!e)options.unshift(new Option('+',''));
     picker.replaceChildren(...options);
@@ -121,14 +126,15 @@ function render(){
   }
   body.replaceChildren(frag);
   select(channel,Math.min(row,current().events.length));
+  roll.draw();
 }
-function changed(){
-  stop();dirty=true;render();
-  message('Grid updated. Save exports the current grid. Show source refreshes the text.');
+function changed(preview){
+  stop(preview);dirty=true;render();
+  message('');
 }
 function discard(){return !dirty||confirm('Replace the current grid? Unsaved edits will be lost.');}
 function replace(s,c=0){
-  stop();song=s;row=0;channel=c;dirty=false;render();
+  stop();roll.seek(0);song=s;row=0;channel=c;dirty=false;render();roll.center();
 }
 function changeTempo(){
   const e=current().events[row],index=Number($('tempo').value);
@@ -155,7 +161,6 @@ function openSound(c){
   $('advanced').open=false;
   $('wave-controls').hidden=c!==2;
   $('pulse-controls').hidden=c===2;
-  $('wave-help').hidden=!!engine;
   let bytes;
   function syncControls(updateText=true){
     params.setCustomValidity('');
@@ -318,35 +323,58 @@ $('delete').onclick=()=>{
   changed();
 };
 $('loop').onchange=()=>{current().loop=$('loop').checked?row:null;changed();};
-$('new').onclick=()=>{if(discard()){replace(M.empty());message('Select + in a channel and choose a note.');}};
+$('new').onclick=()=>{if(discard()){replace(M.empty());message('');}};
 $('load').onclick=()=>$('rom').click();
 let romSong=0;
+function loadRom(next,filename,selected=0){
+  const options=[],failures=new Map();
+  for(let n=1;n<=17;n++){
+    try{M.songAt(next,n);options.push(n);}catch(error){failures.set(n,error.message);}
+  }
+  if(!options.length&&!readRomEffects(next).length)throw Error('No readable songs found. Check the game revision.');
+  if(!selected&&!discard())return false;
+  engine=next;
+  waves.clear();
+  next.waves.forEach((addr,i)=>waves.set(addr,['Default','Alternate','Four lines','Game over'][i]));
+  effectEditor.loadRom(next,filename);romSong=options.includes(selected)?selected:(options[0]??0);
+  $('song').replaceChildren(...Array.from({length:17},(_,i)=>{
+    const option=new Option(M.songTitle(engine,i+1),i+1);
+    option.disabled=failures.has(i+1);
+    if(option.disabled)option.title=failures.get(i+1);
+    return option;
+  }));
+  $('song').disabled=!romSong;$('song').value=romSong;
+  $('source').textContent=filename;
+  return options.length;
+}
 $('rom').onchange=async()=>{
-  const file=$('rom').files[0];if(!file)return;
+  const files=Array.from($('rom').files);
+  const file=files.find(f=>/\.gb$/i.test(f.name));
+  const metadata=files.find(f=>/\.trep\.json$/i.test(f.name));
   $('rom').value='';
   try{
-    const next=M.tables(new Uint8Array(await file.slice(0,32768).arrayBuffer()));
-    const options=[];
-    for(let n=1;n<=17;n++){
-      try{M.songAt(next,n);options.push(n);}catch{}
+    const sym=files.find(f=>/\.sym$/i.test(f.name));
+    const map=files.find(f=>/\.map$/i.test(f.name));
+    if(!file||files.length!==[file,metadata,sym,map].filter(Boolean).length)
+      throw Error('Choose a .gb file and at most one companion of each type.');
+    const symbols=parseRgbdsSymbols(await sym?.text(),await map?.text());
+    const layout=audioLayoutFromSymbols(symbols);
+    if(metadata){
+      const settings=JSON.parse(await metadata.text());
+      for(const [key,value] of Object.entries(settings.audio??{}))layout[key]=symbols.get(value)??value;
     }
-    if(!options.length)throw Error('No readable songs found. Check the game revision.');
-    if(!discard())return;
-    engine=next;romSong=options[0];
-    $('song').replaceChildren(...Array.from({length:17},(_,i)=>{
-      const option=new Option('Song '+(i+1),i+1);
-      option.disabled=!options.includes(i+1);return option;
-    }));
-    $('song').disabled=false;$('song').value=romSong;
-    $('source').textContent=file.name;
+    const next=M.tables(new Uint8Array(await file.slice(0,32768).arrayBuffer()),layout);
+    const count=loadRom(next,file.name);
+    if(count===false)return;
+    if(!count){replace(M.empty());$('fx-mode').click();message('No compatible songs. Sound effects loaded.');return;}
     replace(M.songAt(engine,romSong));
-    message(options.length+' of 17 songs readable.'+(options.length<17?' Disabled songs use unsupported data.':''));
+    message(count+' of 17 songs readable.');
   }catch(e){report(e);}
 };
 $('song').onchange=()=>{
   if(!discard()){$('song').value=romSong;return;}
   romSong=Number($('song').value);
-  replace(M.songAt(engine,romSong));message('Loaded song '+romSong+'.');
+  replace(M.songAt(engine,romSong));message('Loaded '+M.songTitle(engine,romSong));
 };
 const source=$('import-textarea');
 $('open').onclick=()=>$('asmfile').click();
@@ -356,7 +384,7 @@ $('asmfile').onchange=async()=>{
   try{
     source.value=await file.text();
     $('extension').value=/\.s$/i.test(file.name)?'.s':'.asm';
-    message('Source loaded. Choose Import to read the data.');
+    message('Source loaded.');
   }catch(e){report(e);}
 };
 $('import-button').onclick=()=>{
@@ -376,7 +404,7 @@ function exportSong(save){
   const text=M.encode(song);
   if(!save){source.value=text;message('Assembly updated from the grid.');return;}
   downloadAssembly('EditorSong',text);
-  dirty=false;message('Exported EditorSong'+$('extension').value+'. Original files are unchanged.');
+  dirty=false;message('Exported EditorSong'+$('extension').value+'.');
 }
 function downloadAssembly(name,text){
   const a=document.createElement('a');
@@ -404,19 +432,24 @@ const sources=new Set();
 function tone(c,e,params,when,seconds,preview=false,fx=null){
   if(e.code===1)return;
   const rate=context.sampleRate;
+  const noise=c===3?(fx??M.noiseHit(e.code,engine)):null;
+  if(fx?.timed)seconds=Math.min(seconds,((c===2?256:64)-fx.length)/256);
+  if(noise)seconds=Math.min(seconds,noise.limit??Infinity);
+  const nextNoise=noise&&M.noiseGenerator(noise.poly,rate);
   const buffer=context.createBuffer(1,Math.ceil(rate*seconds),rate);
   const samples=buffer.getChannelData(0);
   let freq=fx?.frequency ?? (c===3?0:engine?.hz[e.code/2-1]??(440*2**((36+e.code/2-1-69)/12)));
-  let env=params[0],phase=0,lfsr=32767,clock=0,poly=0;
+  const env=noise?.env??params[0];
+  let phase=0;
+  if(c===2&&e.code===0xa4&&!fx){
+    const data=engine?.data;
+    const offset=engine?.pitchTable+162;
+    const period=data?(data[offset]|data[offset+1]<<8)&2047:58;
+    freq=131072/(2048-period);
+  }
   const duty=[.125,.25,.5,.75][params[2]>>6];
   const waveAddress=params[0]+256*params[1];
   const wave=fx?.wave??engine?.data.slice(waveAddress,waveAddress+16);
-  if(c===3){
-    const addr=0x6e95+e.code-1;
-    env=fx?.env??engine?.data[addr+2]??[0,0xb1,0x93,0x71][(e.code-1)/5];
-    poly=fx?.poly??engine?.data[addr+3]??[0,0x54,0x26,0x11][(e.code-1)/5];
-    clock=524288/((poly&7)||.5)/2**((poly>>4)+1);
-  }
   let sweepIndex=0,periodValue=fx?.pitch;
   const sweepOverflow=()=>fx?.direction===1 && fx.shift && periodValue+(periodValue>>fx.shift)>2047;
   if(sweepOverflow())return;
@@ -425,6 +458,10 @@ function tone(c,e,params,when,seconds,preview=false,fx=null){
     const t=i/rate;
     let value;
     if(c===2){
+      if(fx?.delta){
+        const index=Math.min(fx.delta.length-1,Math.floor(t*M.fps));
+        freq=131072/(2048-((fx.pitch&0x700)|((fx.pitch+fx.delta[index])&255)));
+      }
       const k=Math.floor(phase*32),b=wave?.[k>>1];
       const sample=b===undefined?1-4*Math.abs(phase-.5):((k&1?b&15:b>>4)-7.5)/7.5;
       value=sample*[0,1,.5,.25][(params[2]>>5)&3];
@@ -433,14 +470,7 @@ function tone(c,e,params,when,seconds,preview=false,fx=null){
       const steps=period?Math.floor(t*64/period):0;
       const gain=Math.max(0,Math.min(15,vol+(env&8?steps:-steps)))/15;
       if(c===3){
-        phase+=clock/rate;
-        while(phase>=1){
-          const bit=(lfsr^(lfsr>>1))&1;
-          lfsr=(lfsr>>1)|(bit<<14);
-          if(poly&8)lfsr=(lfsr&~64)|(bit<<6);
-          phase--;
-        }
-        value=(lfsr&1?-1:1)*gain;
+        value=nextNoise()*gain;
       }else{
         if(fx?.sweep && fx.shift && t*128>=fx.sweep*(sweepIndex+1)){
           sweepIndex++;
@@ -457,7 +487,8 @@ function tone(c,e,params,when,seconds,preview=false,fx=null){
   const src=context.createBufferSource();
   src.buffer=buffer;src.connect(preview?context.destination:buses[c]);sources.add(src);
   src.onended=()=>{sources.delete(src);src.disconnect();if(!playing)updateTransport();};
-  src.start(when);
+  src.start(Math.max(when,context.currentTime),Math.max(0,context.currentTime-when));
+  return src;
 }
 function updateTransport(){
   const active=playing||sources.size>0;
@@ -467,10 +498,13 @@ function updateTransport(){
   button.setAttribute('aria-label',button.title);
   button.querySelector('path').setAttribute('d',active?'M3 3H17V17H3Z':'M5 2L18 10L5 18Z');
 }
-function stop(){
-  playing=false;clearInterval(timer);
-  for(const node of sources)node.stop();
-  sources.clear();
+function stop(keep){
+  playing=false;clearInterval(timer);roll.reset();
+  for(const node of sources){
+    if(node===keep)continue;
+    node.stop();
+    sources.delete(node);
+  }
   document.querySelectorAll('.playing').forEach(el=>el.classList.remove('playing'));
   updateTransport();
 }
@@ -504,17 +538,19 @@ function schedule(){
     }
     while(v.pending.length&&v.pending[0].time<=now){
       v.active?.classList.remove('playing');
-      v.active=cells[v.pending.shift().index][c];
+      v.event=v.pending.shift();
+      v.active=cells[v.event.index][c];
       v.active.classList.add('playing');
     }
   });
+  roll.tick(voices[channel].event,now);
   $('time').textContent=Math.max(0,now-startTime).toFixed(2)+' s';
 }
 function play(){
   stop();
   if(!song.tracks.some(t=>t.events.length)){message('Add a note first.',true);return;}
   try{
-    audio();speed=Number($('speed').value);startTime=context.currentTime+.04;
+    audio();speed=Number($('speed').value);startTime=context.currentTime+.04-roll.start/M.fps/speed;
     const lengths=song.tracks.map(t=>t.events.reduce((sum,e)=>sum+duration(e),0)/M.fps/speed);
     voices=song.tracks.map((track,c)=>({
       track,i:0,next:lengths[c]?startTime:Infinity,params:initial(c),pending:[],
@@ -557,4 +593,5 @@ $('audition').onclick=audition;
 $('speed').onchange=$('repeat').onchange=()=>{if(playing)play();};
 window.addEventListener('pagehide',stop);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')stop();});
+const roll=createPianoRoll();
 song=example();render();source.value=M.encode(song);

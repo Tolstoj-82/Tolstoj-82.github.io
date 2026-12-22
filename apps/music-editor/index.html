@@ -2,21 +2,18 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<title>Music Editor · Game Boy Tetris</title>
-<link rel="stylesheet" href="music-Editor.css?v=10">
+<link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
+<title>GB ASM Music Editor</title>
+<link rel="stylesheet" href="music-Editor.css?v=21">
+<body>
+<script>if(parent!==window&&location.search==='?trep')document.body.hidden=true;</script>
 <header>
-  <a class="brand" href="index.html" aria-label="Music Editor">
-    <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
-      <rect width="38" height="38" rx="11" fill="#5745cb"/>
-      <path d="M14 26V13l14-3v13M14 17l14-3" stroke="white" stroke-width="2.5" stroke-linejoin="round" fill="none"/>
-      <g fill="white"><ellipse cx="11" cy="26" rx="4.3" ry="3.5"/><ellipse cx="25" cy="23" rx="4.3" ry="3.5"/></g>
-    </svg>
-    <h1>Music Editor</h1>
+  <a class="brand" href="index.html" aria-label="GB ASM Music Editor">
+    <img src="favicon.svg?v=3" width="38" height="44" alt="">
+    <h1>GB ASM Music Editor</h1>
   </a>
-  <span class="subtitle">Game Boy Tetris</span>
   <button id="new">New song</button>
-  <button id="load">Open .gb</button><input id="rom" type="file" accept=".gb" hidden>
+  <button id="load" title="Open a .gb file with optional .sym, .map or .trep.json metadata">Open .gb</button><input id="rom" type="file" accept=".gb,.sym,.map,.json" multiple hidden>
   <select id="song" aria-label="Song in game file" disabled><option>Song</option></select>
   <select id="extension" aria-label="Save file extension"><option>.asm</option><option>.s</option></select>
   <button id="save" class="primary">Save</button>
@@ -29,7 +26,7 @@
   <div id="effects" hidden>
     <section>
       <h2>Sound effects</h2>
-      <div class="buttons"><select id="fx-preset" aria-label="Effect preset"></select>
+      <div class="buttons fx-toolbar"><select id="fx-preset" aria-label="Effect preset"></select>
         <button id="fx-play" class="primary">Preview</button>
         <button id="fx-save">Save effect</button>
       </div>
@@ -44,7 +41,6 @@
     </section>
     <section>
       <h2>Register writes</h2>
-      <p>Standalone register code for RGBDS, separate from Tetris song data. Call once per frame with the frame number in A, starting at zero and including the stop frame. The selected channel must be powered and routed to the speakers.</p>
       <output id="fx-duration"></output><textarea id="fx-source" aria-label="Effect assembly" readonly></textarea>
     </section>
   </div>
@@ -60,20 +56,31 @@
     <output id="time">0.00 s</output>
     <span id="source">Standalone preview</span>
   </section>
-  <p id="status" role="status">Play the example or open a World v1.1 .gb file to use its sound tables. Files stay on this device.</p>
+  <p id="status" role="status"></p>
   <div class="workspace">
     <section class="tracker">
+      <div class="buttons view-bar" role="group" aria-label="Music view">
+        <button id="sequence-view" aria-pressed="true">Tracker</button>
+        <button id="roll-view" aria-pressed="false">Piano roll</button>
+        <select id="roll-channel" aria-label="Piano roll channel" hidden></select>
+        <label id="roll-zoom" hidden>Zoom <input type="range" min="2" max="18" value="6" aria-label="Pixels per frame"></label>
+      </div>
+      <div id="roll" hidden>
+        <div id="roll-scroll" tabindex="0" aria-label="Piano roll">
+          <div id="roll-sheet"></div>
+        </div>
+      </div>
       <div id="grid"><table><thead><tr id="channels"><th>#</th></tr></thead><tbody></tbody></table></div>
     </section>
     <aside>
       <section id="editor">
         <h2 id="selected">Note</h2>
         <div class="fields">
+          <label id="pitch-label" hidden>Note<select id="roll-pitch"></select></label>
           <label>Note length<select id="tempo"></select></label>
           <label>Frames in slot<input type="number" id="frames" min="1" max="256"></label>
           <label>Starts at<output id="start"></output></label>
         </div>
-        <p>Choose a slot for this note. Editing the frame count changes every note that uses that slot.</p>
         <label id="loop-label"><input type="checkbox" id="loop"> Loop this channel from here</label>
         <div class="buttons"><button id="audition">Hear note</button><button id="insert">Insert</button><button id="delete">Delete</button></div>
       </section>
@@ -95,8 +102,8 @@
   <label>Preview pitch<select id="test-pitch"><option value="">From sequence</option><option value="26">C3</option><option value="50">C4</option><option value="74">C5</option></select></label>
   <div id="pulse-controls">
     <label>Pulse width<select id="duty">
-      <option>12.5% · Thin</option><option>25% · Bright</option>
-      <option>50% · Full</option><option>75% · Wide</option>
+      <option>12.5% (Thin)</option><option>25% (Bright)</option>
+      <option>50% (Full)</option><option>75% (Wide)</option>
     </select></label>
     <label>Starting volume<input type="range" min="0" max="15" id="volume"></label>
     <output id="volume-value" for="volume"></output>
@@ -108,7 +115,6 @@
   <div id="wave-controls">
     <label>Waveform<select id="waveform"></select></label>
     <label>Output level<select id="level"><option>Silent</option><option>100%</option><option>50%</option><option>25%</option></select></label>
-    <p id="wave-help">Open a compatible .gb file to hear the original waveforms. The standalone preview uses a triangle wave.</p>
   </div>
   <details id="advanced">
     <summary>Advanced</summary>
@@ -116,7 +122,13 @@
   </details>
   <div class="buttons"><button id="preview-sound">Preview</button><button id="cancel-params">Cancel</button><button id="apply-params" class="primary">Apply sound</button></div>
 </dialog>
-<script src="engine.js?v=3"></script>
-<script src="music-Editor.js?v=11"></script>
-<script src="effects.js"></script>
+<script src="audio-layout.js?v=2"></script>
+<script src="engine.js?v=9"></script>
+<script src="piano-roll.js?v=6"></script>
+<script src="music-Editor.js?v=22"></script>
+<script src="rom-effects.js?v=5"></script>
+<script src="effects.js?v=5"></script>
+<script src="session.js?v=3"></script>
+<script src="trep-patches.js"></script>
+<script src="trep-view.js"></script>
 </html>

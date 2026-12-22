@@ -1,0 +1,14 @@
+{
+  "format": "trep-metadata",
+  "version": 1,
+  "audio": {
+    "songTable": "64B0",
+    "effectTable": "6480",
+    "pitchTable": "7E86",
+    "noiseTable": "7F17",
+    "defaultWave": "7F6B",
+    "alternateWave": "7F4B",
+    "clearWave": "7F2B",
+    "gameOverWave": "7F5B"
+  }
+}

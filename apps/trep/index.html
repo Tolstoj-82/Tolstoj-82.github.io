@@ -2,26 +2,31 @@
 <html lang="en">
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TREP - Tolstoj's ROM Editor Plus</title>
-    <link rel="stylesheet" href="style.css?v=20260825-2">
+    <title>TREP 2.0 | Tolstoj's ROM Editor Plus</title>
+    <link rel="stylesheet" href="style.css?v=20261222-1">
     <link rel="stylesheet" href="../../assets/styles/mobile-app-warning.css?v=20260727-1">
     <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
     <link rel="manifest" href="images/site.webmanifest">
   </head>
-  <body data-mobile-warning-app="TREP">
+  <body data-mobile-warning-app="TREP 2.0">
     <div class="container">
       <header class="site-header-bar">
-        <span>TREP v 1.31 <span class="site-header-meta">2023–2026 Tolstoj</span></span>
+        <span>TREP 2.0 <span class="site-header-meta">2023–2026 Tolstoj</span></span>
+        <nav id="workspaces" hidden aria-label="Workspace">
+          <button type="button" data-view="rom" aria-pressed="true">ROM editor</button>
+          <button type="button" data-view="piano" aria-pressed="false">Piano roll</button>
+          <button type="button" data-view="effects" aria-pressed="false">Sound effects</button>
+        </nav>
       </header>
       <div id="wrapper2" style="text-align: center;">
-        <h1>TREP v 1.31</h1>
+        <h1>TREP 2.0</h1>
         <h2>Henlo friens!</h2>
         <label class="custom-file-input">
           <input type="file" id="romFileInput" accept=".gb,.sym,.map,.json" multiple>
         </label>
-        <p class="rom-settings-help">Choose a <b>.gb</b> alone for standard settings, or select its companion <b>.sym</b>, <b>.map</b>, and optional <b>.trep.json</b> files at the same time to resolve relocated addresses and project-specific layouts.</p>
+        <p class="rom-settings-help">Open a <b>.gb</b> file alone or include a matching <b>.sym</b>, <b>.map</b> or <b>.trep.json</b> file.</p>
         <div class="rom-file-staging" id="romFileStaging" hidden>
           <table class="rom-file-table" aria-label="Selected TREP files">
             <thead><tr><th scope="col">File</th><th scope="col">Type</th><th scope="col">Size</th><th scope="col">Ready</th><th scope="col"><span class="visually-hidden">Remove</span></th></tr></thead>
@@ -30,7 +35,7 @@
           <p class="rom-file-status" id="romFileStatus" aria-live="polite"></p>
         </div>
         <button id="continueWithRomFiles" type="button" disabled>Continue</button>
-        <div class="build-info">Build: 30 August 2026</div>
+        <div class="build-info">Build: 22 December 2026</div>
       </div>
 
       <div id="loadingAnimation" style="display: none; text-align: center;">
@@ -781,7 +786,10 @@
 
     <!-- JAVA SCRIPT FILES -->
     <!-- OLD -->
-    <script src="hexeditor.js?v=20260830-1"></script>
+    <script src="../music-editor/audio-layout.js?v=2"></script>
+    <script src="../music-editor/engine.js?v=9"></script>
+    <script src="../music-editor/rom-effects.js?v=5"></script>
+    <script src="hexeditor.js?v=20261222-2"></script>
     <script src="tileEditor.js?v=20260823-1"></script>
     <script src="gamegenie.js"></script>
     <script src="lookup.js"></script>
@@ -790,7 +798,7 @@
     <script src="bgTileMatrix.js?v=20261116-6"></script>
     <script src="codeBrowser.js?v=20260807-7"></script>
 
-    <!-- NEW -->
+    <script src="audio-workspace.js?v=3"></script>
 
   </body>
 </html>

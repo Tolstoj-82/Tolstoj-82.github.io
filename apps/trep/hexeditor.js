@@ -417,19 +417,12 @@ function validateStagedRomCombination(files = getEnabledStagedRomFiles()) {
   const counts = { ".gb": 0, ".sym": 0, ".map": 0, ".trep.json": 0 };
   files.forEach(file => counts[romFileType(file.name)]++);
   const hasOneEach = Object.values(counts).every(count => count <= 1);
-  const valid = hasOneEach && counts[".gb"] === 1 && (
-    files.length === 1
-    || (files.length === 3 && counts[".sym"] === 1 && counts[".map"] === 1)
-    || (files.length === 4 && counts[".sym"] === 1 && counts[".map"] === 1 && counts[".trep.json"] === 1)
-  );
+  const valid = hasOneEach && counts[".gb"] === 1;
   let message = "Add a .gb file to continue.";
-  if (valid && files.length === 1) message = "Ready: ROM only.";
-  else if (valid && files.length === 3) message = "Ready: ROM with RGBDS linker files.";
-  else if (valid && files.length === 4) message = "Ready: ROM with linker files and TREP metadata.";
-  else if (counts[".gb"] > 1 || counts[".sym"] > 1 || counts[".map"] > 1 || counts[".trep.json"] > 1) {
-    message = "Select only one file of each type.";
-  } else if (counts[".gb"] === 1) {
-    message = "Use the ROM alone, add both .sym and .map, or add all companion files.";
+  if (!hasOneEach) message = "Select only one file of each type.";
+  else if (valid) {
+    const extra = Object.keys(counts).filter(type => type !== ".gb" && counts[type]);
+    message = extra.length ? "Ready: ROM with " + extra.join(", ") + "." : "Ready: ROM only.";
   }
   return { valid, message };
 }
@@ -1202,12 +1195,6 @@ async function isVerifiedOriginalTetrisRom(file) {
   return sha256 === originalTetrisSha256;
 }
 
-function rgbdsRomOffset(bank, address) {
-  if (bank === 0) return address < 0x4000 ? address : null;
-  if (address < 0x4000 || address > 0x7FFF) return null;
-  return bank * 0x4000 + address - 0x4000;
-}
-
 function findLinkerRomMismatch(symbols, romSize) {
   const outside = Array.from(symbols, ([name, offset]) => ({ name, offset }))
     .filter(symbol => !symbol.name.endsWith(".end") && symbol.offset >= romSize)
@@ -1215,32 +1202,12 @@ function findLinkerRomMismatch(symbols, romSize) {
   return outside[0] || null;
 }
 
-function parseRgbdsSymbols(symText = "", mapText = "") {
-  const symbols = new Map();
-  for (const line of symText.split(/\r?\n/)) {
-    const match = line.match(/^\s*([0-9A-Fa-f]+):([0-9A-Fa-f]{4})\s+([^;\s]+)/);
-    if (!match) continue;
-    const offset = rgbdsRomOffset(parseInt(match[1], 16), parseInt(match[2], 16));
-    if (offset !== null && !symbols.has(match[3])) symbols.set(match[3], offset);
-  }
-
-  let mapBank = null;
-  for (const line of mapText.split(/\r?\n/)) {
-    const bankMatch = line.match(/^ROM(?:0|X) bank #(\d+):/i);
-    if (bankMatch) mapBank = Number(bankMatch[1]);
-    const labelMatch = line.match(/^\s*\$([0-9A-Fa-f]{4})\s*=\s*([^\s]+)/);
-    if (!labelMatch || mapBank === null || symbols.has(labelMatch[2])) continue;
-    const offset = rgbdsRomOffset(mapBank, parseInt(labelMatch[1], 16));
-    if (offset !== null) symbols.set(labelMatch[2], offset);
-  }
-  return symbols;
-}
-
 function parseTrepMetadata(text = "") {
   const metadata = JSON.parse(text);
   if (metadata?.format !== "trep-metadata" || metadata?.version !== 1) {
     throw new Error('The metadata file must use format "trep-metadata" and version 1.');
   }
+  if (metadata.audio && metadata.backgroundMaps === undefined) metadata.backgroundMaps = [];
   if (!Array.isArray(metadata.backgroundMaps)) {
     throw new Error("The metadata file must contain a backgroundMaps array.");
   }
@@ -1861,6 +1828,7 @@ async function validateFile(selectedFiles) {
   ggButton.setAttribute("aria-expanded", String(!gameGenieWarningActive));
   document.getElementById("ggCodesInlineWarning").hidden = !gameGenieWarningActive;
   let resolvedLinkerAddresses = 0;
+  let audio;
   let resolvedMetadataTiles = 0;
   let resolvedMetadataMaps = 0;
   let loadedLinkerSymbols = null;
@@ -1871,6 +1839,7 @@ async function validateFile(selectedFiles) {
     ]);
     const linkerSymbols = parseRgbdsSymbols(symText, mapText);
     loadedLinkerSymbols = linkerSymbols;
+    audio = audioLayoutFromSymbols(linkerSymbols);
     const mismatch = findLinkerRomMismatch(linkerSymbols, file.size);
     if (mismatch) {
       hideLoadingAnimation();
@@ -1885,8 +1854,16 @@ async function validateFile(selectedFiles) {
   if (metadataFile) {
     try {
       const metadata = parseTrepMetadata(await metadataFile.text());
+      if(metadata.audio){
+        audio??={};
+        for(const [key,value] of Object.entries(metadata.audio)){
+          const offset=metadataRomOffset(value,loadedLinkerSymbols||new Map());
+          if(offset===null||offset<0x4000||offset>=0x8000)throw Error('Invalid audio address for '+key);
+          audio[key]=offset;
+        }
+      }
       resolvedMetadataTiles = applyTrepTileMetadata(metadata, loadedLinkerSymbols || new Map(), file.size);
-      resolvedMetadataMaps = applyTrepMetadata(metadata, loadedLinkerSymbols || new Map(), file.size);
+      if(metadata.backgroundMaps.length)resolvedMetadataMaps = applyTrepMetadata(metadata, loadedLinkerSymbols || new Map(), file.size);
     } catch (error) {
       hideLoadingAnimation();
       document.getElementById("wrapper2").style.display = "block";
@@ -1940,6 +1917,7 @@ async function validateFile(selectedFiles) {
         document.querySelector('.tab[data-tab="tab2"]')?.click();
       }
       document.dispatchEvent(new CustomEvent("trepromloaded", { detail: {
+        filename: file.name, audio,
         bytes: new Uint8Array(fileData),
         symbols: loadedLinkerSymbols ? Array.from(loadedLinkerSymbols) : []
       } }));

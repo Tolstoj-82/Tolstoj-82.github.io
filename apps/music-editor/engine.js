@@ -1,7 +1,7 @@
 /* Bank 1 song layout. Addresses follow the project's gbpuzzlemode.sym.
    Song header: flags, timing pointer, then four little-endian list pointers.
    Lists contain section pointers, $0000 stops the song, $ffff redirects the list. */
-const TetrisMusic = (() => {
+const GBMusicEngine = (() => {
   const names = ['Sq1','Sq2','Wav','Noise'];
   const notes = 'C C# D D# E F F# G G# A A# B'.split(' ');
   const fps = 4194304 / 70224;
@@ -11,29 +11,105 @@ const TetrisMusic = (() => {
   function address(p){ check(p>=0x4000 && p<0x8000,'Invalid bank 1 pointer '+hex(p,4)); return p; }
   const emptyTrack = () => ({events:[],loop:null});
   const empty = () => ({flags:0,times:[3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48],tracks:names.map(emptyTrack)});
-  function tables(data){
-    check(data.length>=32768,'Expected a Game Boy Tetris .gb file of at least 32 KiB.');
-    // Locate the table even when a hack reorders the 11-byte headers.
-    let index=0;
-    for(let i=0x4000;i<=0x7fde;i++){
-      const header=p=>p>=0x6f3f&&p<=0x6fef&&(p-0x6f3f)%11===0;
-      if(!header(word(data,i)))continue;
-      if(Array.from({length:17},(_,j)=>word(data,i+2*j)).every(header)){index=i;break;}
+  function tables(data,metadata={}){
+    const layout={};
+    if(metadata.songTitles)layout.songTitles=metadata.songTitles;
+    for(const key of ['songTable','pitchTable','noiseTable','effectTable','defaultWave','alternateWave','clearWave','gameOverWave']){
+      if(metadata[key]===undefined)continue;
+      const n=metadata[key];
+      const p=typeof n==='number'?n:/^(0x)?[a-f0-9]+$/i.test(n)?parseInt(n,16):NaN;
+      check(Number.isInteger(p)&&p>=0x4000&&p<0x8000,'Invalid audio address for '+key);
+      layout[key]=p;
     }
-    check(index,'No matching Game Boy Tetris song table. Use the original World v1.1 sound engine.');
-    const hz=Array.from({length:72},(_,i)=>131072/(2048-(word(data,0x6e04+i*2)&2047)));
-    return {data,index,hz,base:Math.round(69+12*Math.log2(hz[0]/440))};
+    check(data.length>=32768,'Expected a compatible .gb file of at least 32 KiB.');
+    const inBank=(p,size)=>Number.isInteger(p)&&p>=0x4000&&p+size<=0x8000;
+    function header(p){
+      if(!inBank(p,11)||!inBank(word(data,p+1),16))return false;
+      let active=false;
+      for(let c=0;c<4;c++){
+        const ptr=word(data,p+3+2*c);
+        if(!ptr)continue;
+        if(!inBank(ptr,2)||(word(data,ptr)!==65535&&!inBank(word(data,ptr),1)))return false;
+        active=true;
+      }
+      return active;
+    }
+    function songsAt(p){
+      if(!inBank(p,34))return false;
+      for(let i=0;i<17;i++)if(!header(word(data,p+i*2)))return false;
+      return true;
+    }
+    let index=layout.songTable;
+    if(index===undefined){
+      if(songsAt(0x64b0))index=0x64b0;
+      else for(let i=0x4000;i<=0x7fde;i++)if(songsAt(i)){index=i;break;}
+    }
+    // A compatible effect bank can still be present without a song list.
+    const delta=(layout.effectTable??0x6480)-0x6480;
+    const hasEffects=word(data,0x6480+delta)===0x65aa+delta&&word(data,0x64a0+delta)===0x67d4+delta;
+    check(inBank(index,34)||(!index&&hasEffects),'No compatible song table found in this .gb file.');
+    // Read the driver's operands rather than assuming data follows its code.
+    const ptr=(at,fallback)=>data[at+delta-1]===0x21&&inBank(word(data,at+delta),16)?word(data,at+delta):fallback;
+    const pitchTable=layout.pitchTable??(ptr(0x6cab,0x6e02)+2);
+    const noiseTable=layout.noiseTable??(ptr(0x6cc1,0x6e94)+1);
+    const waves=[layout.defaultWave??ptr(0x6904,0x6ee9),layout.alternateWave??ptr(0x6909,0x6ec9),
+      layout.clearWave??ptr(0x686c,0x6ea9),layout.gameOverWave??ptr(0x6801,0x6ed9)];
+    check(inBank(pitchTable,164)&&inBank(noiseTable,20)&&waves.every(p=>inBank(p,16)),
+      'Audio data falls outside bank 1.');
+    const hz=Array.from({length:72},(_,i)=>131072/(2048-(word(data,pitchTable+i*2)&2047)));
+    return {data,index,hz,layout,pitchTable,noiseTable,waves,base:Math.round(69+12*Math.log2(hz[0]/440))};
+  }
+  // The extra wave lookup in song 6 is just above the lowest key.
+  function keyCode(code){return code===0xa4?2:code;}
+  // The driver copies five bytes to $D864, then writes them to
+  // NR41..NR44 in the order length, envelope, polynomial, control.
+  const drums=[
+    [0,0,0,0,0xc0],[0xa1,0,0x3a,0,0xc0],
+    [0xb1,0,0x29,1,0xc0],[0x61,0,0x3a,0,0xc0]
+  ];
+  function noiseHit(code,engine){
+    const addr=(engine?.noiseTable??0x6e95)+code-1;
+    const [env,,length,poly,control]=engine?.data.subarray(addr,addr+5)??drums[(code-1)/5];
+    return {env,poly,limit:control&64?(64-(length&63))/256:Infinity};
+  }
+  // Integrate all noise-clock transitions within each audio sample.
+  // Taking only the last bit aliases the high-rate percussion presets.
+  function noiseGenerator(poly,rate){
+    const shift=poly>>4;
+    const ticks=524288/((poly&7)||.5)/2**(shift+1)/rate;
+    let bits=0x7fff,remaining=1;
+    return ()=>{
+      if(shift>=14)return 0;
+      let sum=0,left=ticks;
+      while(left>0){
+        const width=Math.min(left,remaining);
+        sum+=(bits&1?-width:width);
+        left-=width;
+        remaining-=width;
+        if(!remaining){
+          const feedback=(bits^(bits>>1))&1;
+          bits=(bits>>1)|(feedback<<14);
+          if(poly&8)bits=(bits&~64)|(feedback<<6);
+          remaining=1;
+        }
+      }
+      return sum/ticks;
+    };
   }
   function pitch(code,engine){
+    code=keyCode(code);
     const midi=(engine?.base??36)+code/2-1;
     return notes[midi%12]+(Math.floor(midi/12)-1);
   }
-  function decode(bytes,ch,track){
-    let prefix=[],tempo=track.events.at(-1)?.tempo;
+  function decode(bytes,ch,track,state){
+    let prefix=state?.prefix??[],tempo=track.events.at(-1)?.tempo;
     for(let i=0;i<bytes.length;){
-      const b=bytes[i++];
+      if(state&&state.frame>=state.end)return;
+      let b=bytes[i++];
       if(b===0){
-        check(!prefix.length,'Dangling command before end of section.');
+        // Instrument setup can occupy a section by itself.
+        if(state)state.prefix=prefix;
+        else check(!prefix.length,'Dangling command before end of section.');
         return;
       }
       if(b===0x9d){
@@ -41,24 +117,35 @@ const TetrisMusic = (() => {
         prefix.push(b,...bytes.slice(i,i+3));i+=3;continue;
       }
       if((b&240)===0xa0){
-        check(bytes[i]!==157 && (bytes[i]&240)!==160,'A tempo command must immediately precede a note or rest.');
-        tempo=b&15;prefix.push(b);continue;
+        // The driver consumes the next byte directly, without dispatching
+        // another command. Song 6 uses $A2 $A4 on the wave channel.
+        tempo=b&15;prefix.push(b);
+        b=bytes[i++];
+        check(b!==undefined&&b!==0,'Expected a note after the tempo command.');
       }
       check(tempo!==undefined,'Set a tempo before the first note.');
-      check(ch===3 ? [1,6,11,16].includes(b) : b===1 || (!(b&1)&&b<=144),
+      check(ch===3 ? [1,6,11,16].includes(b) : b===1 || (!(b&1)&&b<=144) || (ch===2&&b===0xa4&&(prefix.at(-1)&240)===160),
         'Unsupported '+names[ch]+' byte '+hex(b)+'.');
-      track.events.push({code:b,tempo,prefix});
+      const event={code:b,tempo,prefix};
+      // Source offsets belong to the ROM reader, never to serialized songs.
+      if(state)Object.defineProperty(event,'offset',{value:bytes.byteOffset-state.base+i-1});
+      track.events.push(event);
+      if(state)state.frame+=state.times[tempo];
       check(track.events.length<=4096,'Channel exceeds 4096 events.');
       prefix=[];
     }
     throw Error('Missing $00 section terminator.');
   }
-  function readSong(data,addr){
+  function readSong(data,addr,fromRom=false){
     const song=empty();
     song.flags=data[address(addr)];
     const timing=address(word(data,addr+1));
     song.times=Array.from(data.slice(timing,timing+16),v=>v||256);
-    song.tracks.forEach((track,ch)=>{
+    // A zero list pointer stops the whole song. Other voices can run
+    // directly into unrelated data, with no terminator of their own.
+    let end=Infinity;
+    function readTrack(track,ch,limit=Infinity){
+      const state={base:data.byteOffset,times:song.times,frame:0,end:limit,prefix:[]};
       let ptr=word(data,addr+3+2*ch);
       if(!ptr)return;
       const seen=new Map();
@@ -66,24 +153,53 @@ const TetrisMusic = (() => {
       while(!seen.has(ptr)){
         check(++steps<=512,'Channel list is too long.');
         const section=word(data,address(ptr));
-        if(!section)return;
+        if(!section){
+          if(state.frame)end=Math.min(end,state.frame);
+          return;
+        }
         if(section===65535){ptr=word(data,ptr+2);continue;}
         seen.set(ptr,track.events.length);
-        decode(data.subarray(address(section),0x8000),ch,track);
+        decode(data.subarray(address(section),0x8000),ch,track,state);
+        if(state.frame>=limit)return;
         ptr+=2;
       }
       track.loop=seen.get(ptr);
       check(track.loop<track.events.length,'Empty channel loop.');
+    }
+    const deferred=[];
+    song.tracks.forEach((track,ch)=>{
+      try{readTrack(track,ch);}
+      catch(error){
+        if(!fromRom)throw error;
+        deferred.push({track,ch,error});
+      }
     });
+    for(const {track,ch,error} of deferred){
+      if(!Number.isFinite(end))throw error;
+      track.events=[];track.loop=null;
+      readTrack(track,ch,end);
+    }
     check(song.tracks.some(t=>t.events.length),'No playable channels.');
     return song;
   }
+  // One-based playback IDs in the original ROM.
+  const titles=[
+    null,'High Scores','Success!','Title Screen','Game Over','A-Type (Korobeiniki)',
+    'B-Type','C-Type (French Suite No. 3)','Tor\u00e9ador Song','2-Player End of Round',
+    'Trepak 1','Trepak 2','Trepak 3','Trepak 4','Trepak 5','Trepak 6',
+    'Rocket Blastoff','2-Player Results'
+  ];
+  function songTitle(engine,n){
+    const header=engine.index && word(engine.data,engine.index+(n-1)*2);
+    return engine.layout.songTitles?.[header] || titles[n] || 'Song '+n;
+  }
   function songAt(engine,n){
     check(Number.isInteger(n)&&n>=1&&n<=17,'Select a song from 1 to 17.');
-    return readSong(engine.data,word(engine.data,engine.index+(n-1)*2));
+    check(engine.index,'No compatible song table.');
+    return readSong(engine.data,word(engine.data,engine.index+(n-1)*2),true);
   }
   function encode(song){
-    const lines=['; Game Boy Tetris - place in bank 1 and point the song table here.',
+    const lines=['; Place in bank 1 and point the song table here.',
       'EditorSong:', '    db '+hex(song.flags),'    dw .Timing',
       '    dw '+song.tracks.map((t,c)=>t.events.length?'.'+names[c]:'0').join(', '),
       '.Timing:', '    db '+song.times.map(v=>hex(v%256)).join(', ')];
@@ -104,7 +220,7 @@ const TetrisMusic = (() => {
         let last=-1;
         for(let j=0;j<prefix.length;)if(prefix[j]===157)j+=4;else last=j++;
         if(last>=0)prefix[last]=160+e.tempo;
-        else if(!i||i===loop||events[i-1].tempo!==e.tempo)prefix.push(160+e.tempo);
+        else if(e.code===0xa4||!i||i===loop||events[i-1].tempo!==e.tempo)prefix.push(160+e.tempo);
         lines.push('    db '+[...prefix,e.code].map(v=>hex(v)).join(', '));
       });
       lines.push('    db $00');
@@ -183,6 +299,6 @@ const TetrisMusic = (() => {
     check(song.tracks[channel].events.length,'No notes in this section.');
     return song;
   }
-  return {empty,names,fps,hex,tables,pitch,songAt,decode,encode,parse};
+  return {empty,names,fps,hex,tables,noiseHit,noiseGenerator,keyCode,pitch,songTitle,songAt,decode,encode,parse};
 })();
-if(typeof module!=='undefined')module.exports=TetrisMusic;
+if(typeof module!=='undefined')module.exports=GBMusicEngine;

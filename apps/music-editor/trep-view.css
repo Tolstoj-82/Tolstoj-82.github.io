@@ -1,0 +1,27 @@
+header,nav.buttons,#sequence-view,#roll-view,#grid,aside>section:not(#editor){display:none!important}
+main{padding:12px 16px}
+.workspace{display:flex;flex-direction:column;align-items:stretch;gap:10px}
+#status:empty + .workspace{margin-top:10px}
+.transport,.view-bar{padding:8px 12px;gap:10px}
+.transport #song{min-width:120px}
+.view-bar>*{flex:0 0 auto;padding:0}
+.view-bar input[type=range]{width:100px}
+.view-bar label{display:flex;align-items:center;gap:5px}
+#editor,#editor .fields,#editor .buttons{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0}
+#editor{padding:10px 12px}
+#editor h2{margin:0;font:600 16px Outfit,sans-serif}
+#editor .fields label{display:flex;align-items:center;gap:6px}
+#editor input[type=number]{width:76px}
+#editor .buttons{margin-left:auto}
+#roll-scroll{height:max(300px,calc(100dvh - 260px));overscroll-behavior:auto}
+#fx-source{height:calc(100dvh - 150px)}
+#effects{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:850px){
+  #effects{grid-template-columns:1fr}
+  main{padding:8px}
+  #source{display:none}
+  #roll-scroll{height:50dvh}
+}
+
+#effects .buttons.fx-toolbar{grid-template-columns:minmax(0,1fr) 86px 120px 112px}
+@container (max-width:480px){#effects .buttons.fx-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}#fx-preset{grid-column:1/-1}#effects .fx-toolbar button{padding-inline:3px;white-space:normal}}

@@ -351,14 +351,65 @@
         header.workbench-header { --header-title-size: 1.25rem; }
         header.workbench-header.is-compact { --header-title-size: 0.875rem; }
       }
+      /* Keep the scroll distance stable while the header changes height. */
+      html:has(main [role="tabpanel"]:not([hidden]) > .directory-controls) {
+        overflow-anchor: none;
+      }
       main [role="tabpanel"] > .directory-controls {
         position: sticky;
-        top: var(--directory-top, 74px);
+        top: var(--sticky-header-height, 124px);
         z-index: 40;
         align-self: start;
         background: var(--wb-surface);
         padding-top: 8px;
+        box-sizing: border-box;
       }
+      .directory-controls.is-stuck { padding-inline-end: 60px; }
+      .directory-controls:not(.is-stuck) .search-collapse {
+        display: none;
+      }
+      .directory-controls .search-collapse {
+        position: absolute;
+        inset: 8px 0 auto auto;
+        color: var(--wb-ink);
+      }
+      header.workbench-header > .search-collapse {
+        grid-area: 1 / 1;
+        justify-self: end;
+        align-self: center;
+        z-index: 1;
+        color: white;
+      }
+      button.search-collapse {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 38px;
+        width: 52px;
+        padding: 0;
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        cursor: pointer;
+      }
+      .search-collapse::after {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border: solid currentColor;
+        border-width: 2px 2px 0 0;
+        transform: translateY(2px) rotate(-45deg);
+      }
+      .search-collapse:hover::after { border-width: 3px 3px 0 0; }
+      .directory-controls.search-collapsed > :not(.search-collapse) { display: none !important; }
+      main [role="tabpanel"] > .directory-controls.search-collapsed {
+        display: block;
+        height: 0;
+        padding: 0;
+        margin: 0;
+      }
+      header .search-collapse::after { transform: translateY(-2px) rotate(135deg); }
       .directory-controls [hidden] { display: none !important; }
       .directory-controls .filter-options:not([inert]) > div { max-height: 36dvh; overflow-y: auto; }
     </style>
@@ -465,7 +516,7 @@
           Highlights <span class="arrow" aria-hidden="true">−</span>
         </button>
         <ul class="menu active" id="highlights-menu">
-          <li><a href="apps/trep/index.html">TREP</a></li>
+          <li><a href="apps/trep/index.html">TREP 2.0</a></li>
           <li><a href="apps/gb-ocr/index.html">GB OCR</a></li>
           <li><a href="apps/qual-timer/index.html">Qual timer</a></li>
           <li><a href="articles/danish-championship-2025/index.html">DM i Tetris 2025 ROM</a></li>
@@ -706,8 +757,8 @@
             <div class="grid-item">
               <div class="grid-item-wrapper">
                 <a href="apps/trep/index.html" class="grid-item-clickable">
-                  <img src="assets/images/TREP.png" alt="TREP" />
-                  <h3>TREP v 1.31</h3>
+                  <img src="assets/images/TREP.png" alt="TREP 2.0" />
+                  <h3>TREP 2.0</h3>
                   <div
                     class="card-labels"
                     aria-label="Status and optimized devices"
@@ -718,7 +769,7 @@
                   </div>
                   <p>
                     TREP = Tolstoj's ROM Editor Plus.<br />
-                    Edit a Tetris.gb ROM to your liking.<br />
+                    Edit ROM data, tiles and maps. Work with music in the piano roll and edit sound effects.<br />
                     <b>! Demonstration purposes only !</b><br />
                     Don't use a modified ROM for deception.
                   </p>
@@ -886,8 +937,8 @@
                   href="apps/music-editor/index.html"
                   class="grid-item-clickable"
                 >
-                  <img src="assets/images/music.png" alt="Game Boy Tetris music editor" />
-                  <h3>Music Editor</h3>
+                  <img src="assets/images/music.png" alt="GB ASM Music Editor" />
+                  <h3>GB ASM Music Editor</h3>
                   <div
                     class="card-labels"
                     aria-label="Status and optimized devices"
@@ -896,8 +947,8 @@
                     <span class="game-label" data-label="Desktop">Desktop</span>
                   </div>
                   <p>
-                    Edit and preview Game Boy Tetris music across four channels.
-                    Load song data from a compatible ROM or import and export .asm and .s files.
+                    Edit and preview music across four channels.
+                    Load song data from a compatible .gb file or import and export .asm and .s files.
                   </p>
                 </a>
               </div>
@@ -1325,7 +1376,7 @@
 
           <nav class="site-footer-column" aria-label="Footer tools">
             <h2>Tools</h2>
-            <a href="apps/trep/index.html">TREP</a>
+            <a href="apps/trep/index.html">TREP 2.0</a>
             <a href="apps/gb-ocr/index.html">GB OCR</a>
             <a href="apps/qual-timer/index.html">Qual timer</a>
             <a href="apps/post-max-counter/index.html">Post Max Counter</a>
@@ -1381,7 +1432,7 @@
     </div>
     <script src="assets/scripts/catalog.js"></script>
     <script src="assets/scripts/game-directory.js?v=20261221-14"></script>
-    <script src="script.js?v=20261221-14"></script>
+    <script src="script.js?v=20261222-9"></script>
     <div
       id="imageModal"
       class="modal"
