@@ -26,7 +26,7 @@ button.primary:hover:not(:disabled){background:#004080;color:white}
 :disabled{opacity:.55;cursor:default}
 section{background:white;border:1px solid #c9d8e5;border-radius:10px;box-shadow:0 3px 10px #172b4d0b;padding:17px}
 .transport{padding:12px 16px;gap:12px}
-#play-section{display:grid;place-items:center;width:44px;height:44px;padding:0}
+#play-section,#fx-play{display:grid;place-items:center;width:44px;height:44px;padding:0}
 #source{overflow-wrap:anywhere;margin-left:auto;color:#52667b}
 #time,pre,textarea,td button{font:14px/1.5 Consolas,monospace}
 p{font-size:14px;line-height:1.45;color:#52667b}
@@ -114,6 +114,10 @@ nav.buttons button[aria-pressed=true],nav.buttons button:hover:not(:disabled){co
 .roll-lane,.roll-ruler{height:var(--lane);border-bottom:1px solid #e8ebf3;
   background:repeating-linear-gradient(90deg,#d4e2ed 0 1px,transparent 1px var(--step)) var(--keys) 0}
 .roll-lane.sharp{background-color:#f5f6fb}
+#scale-label{display:flex;align-items:center;gap:6px;font-size:14px}
+.roll-lane.in-scale{background-color:#d6f5eb}
+.roll-lane.in-scale .roll-key{background:#a2e5d3;color:#074d43;box-shadow:inset 4px 0 #008572}
+.roll-lane.in-scale.sharp .roll-key{background:#126657;color:white}
 .roll-lane.octave{border-color:#abb5d1}
 .roll-key{display:inline-block;position:sticky;left:0;z-index:3;width:var(--keys);height:100%;
   background:white;text-align:center;border-right:1px solid #bac3d9;font:12px/23px Consolas,monospace}
@@ -152,12 +156,12 @@ button.roll-note.resizing{cursor:ew-resize;z-index:2}
 html:has(#effects:not([hidden])){scrollbar-gutter:stable}
 #effects section{container-type:inline-size}
 #effects .buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-#effects .buttons.fx-toolbar{grid-template-columns:minmax(0,1fr) 92px 110px}
+#effects .buttons.fx-toolbar{grid-template-columns:minmax(0,1fr) 44px 110px}
 #effects .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 #effects :is(select,input,button){min-width:0;width:100%}
 #effects .fields :is(select,input){height:40px;align-self:end}
 @container (max-width:390px){
-  #effects .buttons.fx-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #effects .buttons.fx-toolbar{grid-template-columns:44px minmax(0,1fr)}
   #fx-preset{grid-column:1/-1}
 }
 #effects #fx-steps{grid-template-columns:repeat(auto-fill,44px);max-height:180px;overflow:auto;padding:3px}

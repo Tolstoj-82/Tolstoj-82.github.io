@@ -113,7 +113,7 @@ openModalButton.addEventListener("click", function () {
       container.classList.add("with-modal");
       container.style.removeProperty("width");
   
-      openModalButton.innerHTML = "&times;";
+      openModalButton.innerHTML = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4l8 8-8 8"/></svg>';
       openModalButton.setAttribute("aria-label", "Close sidebar");
       openModalButton.setAttribute("aria-expanded", "true");
 

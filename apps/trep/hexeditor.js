@@ -1377,7 +1377,7 @@ function linkerDisplayName(symbol) {
 
 function inferLayoutDimensions(symbol, byteLength) {
   const explicit = {
-    GameInnerScreenLayout_Pause: [10, 3],
+    GameInnerScreenLayout_Pause: [8, 10],
     GameScreenLayout_ScoreTotals: [10, 18],
     GameInnerScreenLayout_GameOver: [8, 6]
   };
@@ -1780,7 +1780,7 @@ function validateGameTitle(event) {
 
 //------------------------------------------------------------------------------------------
 // Loads a ROM file
-async function validateFile(selectedFiles) {
+async function validateFile(selectedFiles, recovery = null) {
 
   const maxFileSize = 3000; // files can't be bigger than that
 
@@ -1879,6 +1879,8 @@ async function validateFile(selectedFiles) {
     hideLoadingAnimation();
 
     let fileData = event.target.result;
+    const bytes = new Uint8Array(fileData);
+    for (const [offset, value] of recovery?.changes || []) bytes[offset] = value;
     let hexData = convertToHex(fileData);
       
       // Create a MutationObserver to detect changes in the table
@@ -1899,7 +1901,7 @@ async function validateFile(selectedFiles) {
       observer.observe(document.getElementById('hexViewer'), { childList: true });
 
       // Display or process the hex data
-      displayHexData(hexData);
+      displayHexData(hexData, !recovery);
 
       // change the view wrapper = content / wrapper 2 = chose file
       document.getElementById('wrapper').style.display = 'block';
@@ -1917,11 +1919,11 @@ async function validateFile(selectedFiles) {
         document.querySelector('.tab[data-tab="tab2"]')?.click();
       }
       document.dispatchEvent(new CustomEvent("trepromloaded", { detail: {
-        filename: file.name, audio,
+        filename: file.name, audio, recovery, selectedFiles,
         bytes: new Uint8Array(fileData),
         symbols: loadedLinkerSymbols ? Array.from(loadedLinkerSymbols) : []
       } }));
-      if (showAddressCompatibilityWarning) {
+      if (showAddressCompatibilityWarning && !recovery) {
         setTimeout(() => {
           const dialog = document.getElementById("nonOriginalRomDialog");
           if (!dialog.open) {
@@ -1988,7 +1990,7 @@ async function validateFile(selectedFiles) {
     return hexValues;
   }
 
-  function displayHexData(hexData) {
+  function displayHexData(hexData, openSidebar) {
     const table = document.getElementById('hexViewer');
     table.innerHTML = '';
 
@@ -2148,7 +2150,7 @@ async function validateFile(selectedFiles) {
         resolve();
     });
 
-    setTimeout(() => openModalButton.click(), 1000);
+    if (openSidebar) setTimeout(() => openModalButton.click(), 1000);
 
     wipeTilesFromLocalStorage();
 

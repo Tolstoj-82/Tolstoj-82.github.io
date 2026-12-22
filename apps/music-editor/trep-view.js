@@ -3,7 +3,7 @@
 if(window.parent!==window&&location.search==='?trep'){
   const style=document.createElement('link');
   style.rel='stylesheet';
-  style.href='trep-view.css';
+  style.href='trep-view.css?v=2';
   document.head.append(style);
   document.title='TREP 2.0';
   const main=document.querySelector('main');
@@ -51,11 +51,11 @@ if(window.parent!==window&&location.search==='?trep'){
     };
     $(id).before(apply);
   }
-  function show({data:{bytes,name,view,layout,error,applied}}){
+  function show({data:{bytes,name,view,layout,error,applied,sessionId}}){
     if(error){message(error,true);return;}
     if(applied){
       for(const [addr,,value] of applied)bank[addr]=value;
-      if(!$("music-workspace").hidden)replace(M.songAt(engine,romSong),channel);
+      if(!$("music-workspace").hidden)replace(M.songAt(engine,romSong),channel,false);
       message("Applied to the working ROM.");return;
     }
     stop();
@@ -78,6 +78,7 @@ if(window.parent!==window&&location.search==='?trep'){
     }
     document.body.hidden=false;
     if(!bank)return;
+    window.restoreTrepAudio(sessionId);
     if(view==='effects')$('fx-mode').click();
     else{
       $('music-mode').click();

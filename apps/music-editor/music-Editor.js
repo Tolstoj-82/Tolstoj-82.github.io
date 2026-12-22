@@ -133,8 +133,10 @@ function changed(preview){
   message('');
 }
 function discard(){return !dirty||confirm('Replace the current grid? Unsaved edits will be lost.');}
-function replace(s,c=0){
-  stop();roll.seek(0);song=s;row=0;channel=c;dirty=false;render();roll.center();
+function replace(s,c=0,detect=true){
+  stop();roll.seek(0);song=s;row=0;channel=c;dirty=false;
+  if(detect)roll.detectScale();
+  render();roll.center();
 }
 function changeTempo(){
   const e=current().events[row],index=Number($('tempo').value);
@@ -394,7 +396,7 @@ $('import-button').onclick=()=>{
       if(song.tracks[c].events.length&&!confirm('Replace '+titles[c]+' with this section?'))return;
       const first=next.tracks[c].events[0];
       if(c!==3&&!instrument(first,null))first.prefix.unshift(157,...initial(c));
-      song.tracks[c]=next.tracks[c];channel=c;row=0;changed();
+      song.tracks[c]=next.tracks[c];channel=c;row=0;roll.detectScale();changed();
       message('Section imported into '+titles[c]+'.');
     }else if(discard()){replace(next);message('Song imported.');}
   }catch(e){report(e);}
@@ -492,11 +494,11 @@ function tone(c,e,params,when,seconds,preview=false,fx=null){
 }
 function updateTransport(){
   const active=playing||sources.size>0;
-  $('fx-play').textContent=active?'Stop':'Preview';
-  const button=$('play-section');
-  button.title=active?'Stop':'Play';
-  button.setAttribute('aria-label',button.title);
-  button.querySelector('path').setAttribute('d',active?'M3 3H17V17H3Z':'M5 2L18 10L5 18Z');
+  for(const button of [$('play-section'),$('fx-play')]){
+    button.title=active?'Stop':'Play';
+    button.setAttribute('aria-label',button.title);
+    button.querySelector('path').setAttribute('d',active?'M3 3H17V17H3Z':'M5 2L18 10L5 18Z');
+  }
 }
 function stop(keep){
   playing=false;clearInterval(timer);roll.reset();

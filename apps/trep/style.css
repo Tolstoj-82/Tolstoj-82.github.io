@@ -2672,13 +2672,24 @@ button:disabled:active {
 }
 
 /* TREP workspaces */
+#audio-engine-hint {
+  margin:12px 0 16px;
+  padding:10px 14px;
+  border-left:3px solid #007ba4;
+  border-radius:6px;
+  background:#e9f6fc;
+  color:#075679;
+  font-size:14px;
+  line-height:1.4;
+}
 #workspaces:not([hidden]){display:flex;align-items:stretch;gap:4px;height:100%;margin-left:20px}
 #workspaces button{font:600 14px Outfit,system-ui,sans-serif;background:transparent;color:white;
   width:auto;height:auto;margin:0;padding:0 14px;border:0;border-radius:0;box-shadow:none;cursor:pointer}
+#workspaces button:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 #workspaces button:hover{background:#007ba4}
 #workspaces button[aria-pressed=true]{background:#075679;box-shadow:inset 0 -3px #ffcd52}
 @media(max-width:1050px){
-  .container.with-modal #modalOverlay{top:40px}
+  .container.with-modal #openModalButton, .container.with-modal #modalOverlay{top:40px}
   .container.with-modal #modalBody{height:calc(100dvh - 40px)!important}
 }
 body.audio-open{overflow:hidden}
@@ -2691,9 +2702,14 @@ body.audio-open .site-header-bar{visibility:visible;z-index:1101}
   .site-header-bar:has(#workspaces:not([hidden])) .site-header-meta{display:none}
   #workspaces button{padding:0 7px;font-size:13px}
 }
-@media(max-width:490px){
+@media(max-width:560px){
   .site-header-bar:has(#workspaces:not([hidden]))>span{display:none}
   #workspaces:not([hidden]){margin:auto;gap:0}
   .site-header-bar:has(#workspaces:not([hidden])){padding-left:0;padding-right:40px}
   #workspaces button{padding:0 5px;font-size:12px}
+}
+
+@media(max-width:380px){
+  #workspaces button span{display:none}
+  #workspaces button{width:56px}
 }

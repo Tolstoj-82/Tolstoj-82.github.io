@@ -168,3 +168,22 @@ test('Song titles follow header addresses from either linker format',()=>{
   const generic=audioLayoutFromSymbols(parseRgbdsSymbols('01:6f6b Song5_SoundData'));
   assert.equal(M.songTitle(M.tables(data,generic),5),'A-Type (Korobeiniki)');
 });
+
+test('Scale guide follows pitched notes and leaves ambiguous songs unmarked',()=>{
+  const detect=require('./piano-roll.js');
+  function guide(notes,base=36){
+    const song=M.empty();
+    song.tracks[0].events=notes.map(n=>({code:2*n+2,tempo:0}));
+    song.tracks[3].events=Array(40).fill({code:6,tempo:0});
+    return detect(song,base);
+  }
+  const major=[0,2,4,5,7,9,11,12];
+  assert.equal(guide(major),'Major:0');
+  assert.equal(guide(major,38),'Major:2');
+  assert.equal(guide([9,11,0,2,4,5,7,9]),'Natural minor:9');
+  assert.equal(guide([9,11,0,2,4,5,8,9]),'Harmonic minor:9');
+  assert.equal(guide([0,2,4,7,9,7,4,0]),'Major pentatonic:0');
+  assert.equal(guide([0,4,7]),'');
+  assert.equal(guide([0,1,2,3,4,5,6,7,8,9,10,11]),'');
+  assert.equal(guide([0,2,4,5,7,9,11,0,2,4,5,7,9,11]),'');
+});

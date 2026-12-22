@@ -1,11 +1,25 @@
 'use strict';
 (()=>{
   const nav=document.getElementById('workspaces');
+  function usesHuge({bytes,symbols}){
+    const labels=new Map(symbols);
+    if(labels.has('hUGE_init') && (labels.has('hUGE_dosound') || labels.has('_hUGE_dosound')))return true;
+    // hUGE_init descriptor copy and fill loops. RAM addresses vary by build.
+    const init=[0x2a,0xea,null,null,0x2a,0x5f,0x2a,0x57,0x1a,0xea,null,null,
+      0x0e,0x12,0x11,null,null,0x2a,0x12,0x13,0x0d,0x20,0xfa,0x0e,null,
+      0x21,null,null,0xaf,0x22,0x0d,0x20,0xfc];
+    for(let i=bytes.indexOf(init[0]);i>=0;i=bytes.indexOf(init[0],i+1)){
+      if(init.every((byte,j)=>byte===null || bytes[i+j]===byte))return true;
+    }
+    return false;
+  }
   let file,frame,port,view='rom';
   document.addEventListener('trepromloaded',({detail})=>{
     file=detail;
     let piano=false,effects=false;
-    try{
+    const huge=usesHuge(detail);
+    document.getElementById('audio-engine-hint').hidden=!huge;
+    if(!huge)try{
       const engine=GBMusicEngine.tables(detail.bytes,detail.audio);
       effects=readRomEffects(engine).length>0;
       for(let n=1;engine.index&&n<=17;n++){
@@ -19,7 +33,8 @@
     port?.close();
     frame?.remove();
     frame=port=null;
-    show('rom');
+    const previous=detail.recovery?.view;
+    show(previous==='piano'&&piano || previous==='effects'&&effects ? previous : 'rom');
   });
 
   function openAudio(){
@@ -74,7 +89,7 @@
       const value=parseInt(cell.textContent,16);
       if(Number.isFinite(value))bytes[i]=value;
     }
-    port.postMessage({view,bytes,name:file.filename,layout:file.audio},[bytes.buffer]);
+    port.postMessage({view,bytes,name:file.filename,layout:file.audio,sessionId:file.sessionId},[bytes.buffer]);
   }
 
   function show(next){
@@ -89,7 +104,7 @@
     else sync();
   }
   nav.addEventListener('click',event=>{
-    const next=event.target.dataset.view;
+    const next=event.target.closest('button[data-view]')?.dataset.view;
     if(next&&next!==view)show(next);
   });
 })();

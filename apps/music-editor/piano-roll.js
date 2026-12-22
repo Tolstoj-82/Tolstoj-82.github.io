@@ -1,5 +1,60 @@
 'use strict';
 
+const rollScales={
+  'Major':[0,2,4,5,7,9,11],
+  'Natural minor':[0,2,3,5,7,8,10],
+  'Harmonic minor':[0,2,3,5,7,8,11],
+  'Major pentatonic':[0,2,4,7,9],
+  'Minor pentatonic':[0,3,5,7,10]
+};
+
+// Weight pitch classes by sounding time. Relative keys share notes, so
+// require separate evidence for the tonic before selecting a guide.
+function detectRollScale(song,base=36){
+  const weights=Array(12).fill(0),ends=Array(12).fill(0);
+  let count=0,total=0,anchors=0;
+  for(const track of song.tracks.slice(0,3)){
+    let first,last;
+    for(const event of track.events){
+      if(event.code===1)continue;
+      const pc=(base+(event.code===0xa4?2:event.code)/2-1)%12;
+      const frames=song.times[event.tempo];
+      if(!Number.isInteger(pc)||pc<0||!(frames>0))continue;
+      first??=pc;
+      last=pc;
+      weights[pc]+=frames;
+      total+=frames;
+      count++;
+    }
+    if(first!==undefined){
+      ends[first]++;
+      ends[last]+=2;
+      anchors+=3;
+    }
+  }
+  const distinct=weights.filter(Boolean).length;
+  if(count<8||distinct<5)return '';
+  const candidates=[];
+  for(const [mode,steps] of Object.entries(rollScales)){
+    if(steps.length===5 && distinct!==5)continue;
+    for(let root=0;root<12;root++){
+      const weight=i=>weights[(root+i)%12]/total;
+      const coverage=steps.reduce((sum,i)=>sum+weight(i),0);
+      if(coverage<0.92||weight(0)<0.08)continue;
+      const third=mode.startsWith('Major')?4:3;
+      if(!weight(third)||!weight(7))continue;
+      if(mode==='Harmonic minor'&&!weight(11))continue;
+      const score=coverage+0.28*weight(0)+0.1*(weight(third)+weight(7))
+        +0.06*ends[root]/anchors+(steps.length===5?0.04:0);
+      candidates.push({value:mode+':'+root,score});
+    }
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  if(!candidates.length||(candidates.length>1&&candidates[0].score-candidates[1].score<0.025))return '';
+  return candidates[0].value;
+}
+if(typeof module!=='undefined')module.exports=detectRollScale;
+
 function createPianoRoll(){
   const viewport=$('roll-scroll'),sheet=$('roll-sheet'),pitch=$('roll-pitch');
   const picker=$('roll-channel'),zoom=$('roll-zoom').querySelector('input');
@@ -7,6 +62,18 @@ function createPianoRoll(){
   let startFrame=0,marker,handle;
   let scale=+zoom.value,starts=[],blocks=[],codes=[],line,total=0;
   titles.forEach((name,c)=>picker.add(new Option(name,c)));
+
+  const guide=$('roll-scale');
+  const roots='C C# D D# E F F# G G# A A# B'.split(' ');
+  const scales=rollScales;
+  for(const mode of Object.keys(scales)){
+    const group=document.createElement('optgroup');
+    group.label=mode;
+    roots.forEach((root,i)=>group.append(new Option(root+' '+mode.toLowerCase(),mode+':'+i)));
+    guide.append(group);
+  }
+  function detectScale(){guide.value=detectRollScale(song,engine?.base);}
+  guide.onchange=()=>draw();
 
   function part(tag,cls,text=''){
     const el=document.createElement(tag);
@@ -293,9 +360,13 @@ function createPianoRoll(){
       tick.style.left=keys+f*scale+'px';
       ruler.append(tick);
     }
+    guide.disabled=channel===3;
+    const [mode,root]=guide.value.split(':');
+    const allowed=new Set(guide.disabled?[]:scales[mode]?.map(step=>roots[(+root+step)%12]));
     const lanes=codes.map(code=>{
       const name=sound(channel,code);
       const lane=part('div','roll-lane');
+      if(allowed.has(name.match(/^[A-G]#?/)?.[0]))lane.classList.add('in-scale');
       if(name.includes('#'))lane.classList.add('sharp');
       if(/^C\d/.test(name))lane.classList.add('octave');
       lane.append(part('span','roll-key',name));
@@ -380,7 +451,7 @@ function createPianoRoll(){
   }
   function view(show){
     $('grid').hidden=show;
-    for(const id of ['roll','roll-channel','roll-zoom','pitch-label'])$(id).hidden=!show;
+    for(const id of ['roll','roll-channel','roll-zoom','scale-label','pitch-label'])$(id).hidden=!show;
     $('sequence-view').setAttribute('aria-pressed',String(!show));
     $('roll-view').setAttribute('aria-pressed',String(show));
     if(show){draw();center();}
@@ -405,5 +476,5 @@ function createPianoRoll(){
     if(x<viewport.scrollLeft||x>viewport.scrollLeft+viewport.clientWidth-keys-4)
       viewport.scrollLeft=x-12;
   }
-  return {draw,center,tick,seek,get start(){return startFrame;},reset(){if(line)line.hidden=true;}};
+  return {detectScale,draw,center,tick,seek,get start(){return startFrame;},reset(){if(line)line.hidden=true;}};
 }

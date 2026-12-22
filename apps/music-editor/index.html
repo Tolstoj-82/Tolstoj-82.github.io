@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
 <title>GB ASM Music Editor</title>
-<link rel="stylesheet" href="music-Editor.css?v=21">
+<link rel="stylesheet" href="music-Editor.css?v=23">
 <body>
 <script>if(parent!==window&&location.search==='?trep')document.body.hidden=true;</script>
 <header>
@@ -27,7 +27,11 @@
     <section>
       <h2>Sound effects</h2>
       <div class="buttons fx-toolbar"><select id="fx-preset" aria-label="Effect preset"></select>
-        <button id="fx-play" class="primary">Preview</button>
+        <button id="fx-play" class="primary" aria-label="Play" title="Play">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M5 2L18 10L5 18Z"/>
+          </svg>
+        </button>
         <button id="fx-save">Save effect</button>
       </div>
       <div class="fields">
@@ -63,6 +67,7 @@
         <button id="sequence-view" aria-pressed="true">Tracker</button>
         <button id="roll-view" aria-pressed="false">Piano roll</button>
         <select id="roll-channel" aria-label="Piano roll channel" hidden></select>
+        <label id="scale-label" hidden>Scale <select id="roll-scale"><option value="">Off</option></select></label>
         <label id="roll-zoom" hidden>Zoom <input type="range" min="2" max="18" value="6" aria-label="Pixels per frame"></label>
       </div>
       <div id="roll" hidden>
@@ -124,11 +129,11 @@
 </dialog>
 <script src="audio-layout.js?v=2"></script>
 <script src="engine.js?v=9"></script>
-<script src="piano-roll.js?v=6"></script>
-<script src="music-Editor.js?v=22"></script>
+<script src="piano-roll.js?v=8"></script>
+<script src="music-Editor.js?v=24"></script>
 <script src="rom-effects.js?v=5"></script>
 <script src="effects.js?v=5"></script>
-<script src="session.js?v=3"></script>
+<script src="session.js?v=5"></script>
 <script src="trep-patches.js"></script>
-<script src="trep-view.js"></script>
+<script src="trep-view.js?v=20261223-3"></script>
 </html>
