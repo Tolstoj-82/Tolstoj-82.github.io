@@ -157,6 +157,7 @@ function replace(s,c,detect=true){
   channel=c??Math.max(0,s.tracks.findIndex(track=>firstNote(track)>=0));
   row=Math.max(0,firstNote(current()));
   if(detect)roll.detectScale();
+  if(c===undefined)$('roll-scroll').scrollLeft=0;
   render();roll.center();
   $('roll-channel').dispatchEvent(new Event('channelready'));
 }

@@ -447,7 +447,7 @@ function createPianoRoll(){
     const code=current().events[row]?.code;
     const note=code&&code!==1?code:current().events.find(e=>e.code!==1)?.code??50;
     viewport.scrollTop=channel===3?0:(codes.indexOf(M.keyCode(note))+3.5)*height-viewport.clientHeight/2;
-    viewport.scrollLeft=(starts[row]??total)*scale-32;
+
   }
   function view(show){
     $('grid').hidden=show;
