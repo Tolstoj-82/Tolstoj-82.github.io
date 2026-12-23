@@ -5,8 +5,9 @@ let engine=null, song=M.empty(), channel=0, row=0, dirty=false;
 let context, timer, startTime, playing=false, voices=[], buses=[], speed=1;
 const cells=[], mix=[];
 function message(text,error=false){
-  $('status').textContent=text;
-  $('status').classList.toggle('error',error);
+  const output=$('fx-dialog').open?$('fx-status'):$('status');
+  output.textContent=text;
+  output.classList.toggle('error',error);
 }
 function report(e){message(e.message,true);}
 function initial(c){
@@ -140,7 +141,7 @@ function updateHistoryButtons(){
 let checkpoint,cleanSong;
 function resetUndo(){
   undoStack.length=redoStack.length=0;
-  checkpoint={data:JSON.stringify(song),channel,row,indices:[row],anchor:row};
+  checkpoint={beat:$('beat-length').value,data:JSON.stringify(song),channel,row,indices:[row],anchor:row};
   cleanSong=dirty?null:checkpoint.data;
   updateHistoryButtons();
 }
@@ -152,7 +153,12 @@ function restoreEdit(redo=false){
   if(!from.length)return;
   stop();
   (redo?undoStack:redoStack).push(checkpoint);
+  const previous=checkpoint;
   checkpoint=from.pop();
+  if(previous.beat!==checkpoint.beat){
+    $('beat-length').value=checkpoint.beat;
+    syncTempo();
+  }
   song=JSON.parse(checkpoint.data);
   dirty=checkpoint.data!==cleanSong;
   channel=checkpoint.channel;
@@ -179,7 +185,7 @@ function changed(preview){
     if(undoStack.length>50)undoStack.shift();
     redoStack.length=0;
     updateHistoryButtons();
-    checkpoint={data,channel,row,indices:[row],anchor:row};
+    checkpoint={beat:$('beat-length').value,data,channel,row,indices:[row],anchor:row};
   }
   stop(preview);dirty=data!==cleanSong;render();
   message('');
@@ -615,7 +621,6 @@ function refreshMix(){
     mute.setAttribute('aria-pressed',String(!enabled.checked));
     isolate.setAttribute('aria-pressed',String(solo));
   });
-  $('channel-strip').dispatchEvent(new Event('mixchange'));
   buses.forEach((bus,c)=>bus.gain.setTargetAtTime(channelGain(c),context.currentTime,.01));
 }
 
@@ -648,6 +653,12 @@ function addChannel(c,title,enabled,level){
   path.setAttribute('d',shapes[c]);
   icon.append(path);
   pick.prepend(icon);
+  if(c!==3){
+    const settings=button('','Sound settings for',()=>openSound(c));
+    settings.className='channel-settings';
+    settings.setAttribute('aria-haspopup','dialog');
+    settings.setAttribute('aria-controls','instrument');
+  }
   const mute=button('M','Mute',()=>{
     enabled.checked=!enabled.checked;
     if(!enabled.checked)mix[c].solo=false;
@@ -658,6 +669,9 @@ function addChannel(c,title,enabled,level){
     if(mix[c].solo)enabled.checked=true;
     refreshMix();
   });
+  mute.className='channel-mute';
+  isolate.className='channel-solo';
+  group.append(level);
   $('channel-strip').append(group);
   mix.push({enabled,level,pick,mute,isolate,solo:false});
   level.oninput=refreshMix;
@@ -783,7 +797,7 @@ function schedule(held=false){
       }
       v.next+=seconds;
       if(++v.i===v.track.events.length){
-        if(v.limit!==Infinity)v.next=Infinity;
+        if(v.track.loop===null||v.next>=v.limit)v.next=Infinity;
         else v.i=v.track.loop??0;
       }
     }
@@ -794,7 +808,7 @@ function schedule(held=false){
       v.active.classList.add('playing');
     }
   });
-  roll.tick(voices[channel].event,now);
+  roll.tick((now-startTime)*M.fps*speed);
   $('time').textContent=Math.max(0,now-startTime).toFixed(2)+' s';
 }
 function play(frame=roll.start,held=false){
@@ -802,16 +816,22 @@ function play(frame=roll.start,held=false){
   if(!song.tracks.some(t=>t.events.length)){message('Add a note first.',true);return;}
   try{
     audio();speed=Number($('speed').value);
-    const lengths=song.tracks.map(t=>t.events.reduce((sum,e)=>sum+duration(e),0)/M.fps/speed);
-    const length=Math.max(...lengths);
-    if(held&&frame>=Math.round(length*M.fps*speed))return;
-    startTime=context.currentTime+(held ? .01 : .04)-frame/M.fps/speed;
-    voices=song.tracks.map((track,c)=>({
-      track,i:0,next:lengths[c]?startTime:Infinity,params:initial(c),pending:[],
-      limit:!held&&$('repeat').checked?Infinity:startTime+lengths[c],
-      end:!lengths[c]?Infinity:held||!$('repeat').checked?startTime+length:
-        track.loop===null?startTime+lengths[c]:Infinity
-    }));
+    const timeline=M.timeline(song),rate=M.fps*speed;
+    const length=timeline.length/rate;
+    if(frame>=timeline.length)frame=0;
+    startTime=context.currentTime+(held ? .01 : .04)-frame/rate;
+    const repeat=!held&&$('repeat').checked&&timeline.cycle>0;
+    voices=song.tracks.map((track,c)=>{
+      const {period,end,intro}=timeline.tracks[c];
+      const skip=period&&frame>=end?Math.floor((frame-intro)/period)*period:0;
+      let params=initial(c);
+      if(skip)for(const e of track.events)params=instrument(e,params);
+      return {
+        track,i:0,next:end?startTime+skip/rate:Infinity,params,pending:[],
+        limit:repeat?Infinity:startTime+length,
+        end:repeat?Infinity:startTime+length
+      };
+    });
     playing=true;updateTransport();
     timer=setInterval(()=>schedule(held),25);schedule(held);
   }catch(e){stop();report(e);}
@@ -822,26 +842,95 @@ titles.forEach((title,c)=>{
   enabled.type='checkbox';enabled.checked=true;
   label.append(enabled,' '+title);
   level.type='range';level.value=75;level.setAttribute('aria-label',title+' volume');
-  th.append(label,level);
-  if(c!==3){
-    const settings=document.createElement('button');
-    settings.className='channel-sound';
-    settings.textContent='Sound';
-    settings.setAttribute('aria-label',title+' sound');
-    settings.onclick=()=>openSound(c);
-    th.append(settings);
-  }else{
-    const hint=document.createElement('small');
-    hint.textContent='Noise hits';
-    th.append(hint);
-  }
+  th.append(label);
   $('channels').append(th);
   addChannel(c,title,enabled,level);
   $('target').add(new Option(title,c));
 });
 $('play-section').onclick=()=>playing||sources.size?stop():play();
 $('audition').onclick=audition;
-$('speed').onchange=$('repeat').onchange=()=>{if(playing)play();};
+function baseBpm(){
+  return 60*M.fps/Math.min(256,Math.max(1,+$('beat-length').value||30));
+}
+function syncTempo(){
+  const ratio=+$('speed').value;
+  const bpm=baseBpm()*ratio;
+  $('apply-tempo').disabled=ratio===1;
+  $('speed-text').textContent=+ratio.toFixed(2)+'x';
+  $('bpm-text').textContent=+bpm.toFixed(1)+' BPM';
+  $('bpm').value=+bpm.toFixed(1);
+  $('speed-range').value=Math.round(ratio*100);
+  $('speed-presets').value=speedPresets.includes(ratio)?String(ratio):'';
+  $('speed-presets').options[0].text='Custom ('+Number(ratio.toFixed(2))+'x)';
+}
+function resumeAtPosition(){
+  if(!playing)return;
+  const {length,lead,cycle}=M.timeline(song);
+  let frame=Math.max(0,(context.currentTime-startTime)*M.fps*speed);
+  if(cycle&&frame>=length)frame=lead+(frame-lead)%cycle;
+  play(frame);
+}
+function setSpeed(ratio){
+  if(!Number.isFinite(ratio))return syncTempo();
+  $('speed').value=Math.min(3,Math.max(.25,ratio));
+  syncTempo();
+  resumeAtPosition();
+}
+const speedPresets=[.25,.5,.75,1,1.25,1.5,2,3];
+for(const ratio of speedPresets){
+  $('speed-presets').add(new Option(ratio+'x',ratio));
+  $('speed-marks').append(new Option('',ratio*100));
+}
+$('speed-presets').onchange=e=>setSpeed(+e.target.value);
+$('repeat').onchange=resumeAtPosition;
+
+$('speed-range').oninput=e=>{
+  $('speed').value=e.target.value/100;
+  syncTempo();
+};
+$('speed-range').onchange=resumeAtPosition;
+$('bpm').onchange=e=>setSpeed(e.target.valueAsNumber/baseBpm());
+$('bpm').onkeydown=e=>{if(e.key==='Enter')e.target.blur();};
+$('reset-speed').onclick=()=>setSpeed(1);
+$('apply-tempo').onclick=async()=>{
+  const ratio=+$('speed').value;
+  $('tempo-panel').hidePopover();
+  stop();
+  try{
+    const {times,rounded}=M.scaledTimes(song,ratio);
+    if(times.every((value,i)=>value===song.times[i])){
+      await editorDialog('No timing change','This speed rounds to the current note lengths. Try a larger change.');
+      return;
+    }
+    const beat=+$('beat-length').value;
+    const nextBeat=Math.max(1,Math.min(256,Math.round(beat/ratio)));
+    const details=[];
+    if(rounded)details.push('Note lengths will be rounded to whole Game Boy frames.');
+    if(window.applyTrepSong&&engine&&romSong){
+      const {shared}=M.timingPatch(engine,romSong,times);
+      if(shared.length)details.push('Saving to the ROM may also change the timing of '+shared.join(', ')+'.');
+    }
+    if(details.length && !await editorDialog('Apply tempo to song?',details.join(' '),'Apply tempo'))return;
+    checkpoint.beat=$('beat-length').value;
+    song.times=times;
+    $('beat-length').value=nextBeat;
+    $('speed').value=1;
+    syncTempo();
+    roll.seek(Math.round(roll.start/ratio));
+    changed();
+  }catch(error){report(error);}
+};
+function positionTempo(){
+  const panel=$('tempo-panel');
+  if(!panel.matches(':popover-open'))return;
+  const rect=$('tempo-button').getBoundingClientRect();
+  panel.style.left=Math.max(6,Math.min(rect.left,innerWidth-panel.offsetWidth-6))+'px';
+  panel.style.top=Math.max(6,Math.min(rect.bottom+6,innerHeight-panel.offsetHeight-6))+'px';
+}
+$('tempo-panel').addEventListener('toggle',positionTempo);
+window.addEventListener('resize',positionTempo);
+window.addEventListener('scroll',positionTempo);
+syncTempo();
 window.addEventListener('pagehide',stop);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')stop();});
 const roll=createPianoRoll();

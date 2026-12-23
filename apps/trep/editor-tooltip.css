@@ -1,8 +1,8 @@
 .info-tooltip [role="tooltip"],.editor-tooltip {
   width:max-content;
   max-width:min(280px,calc(100vw - 32px));
-  padding:7px 9px;
-  border-radius:5px;
+  padding:7px 16px;
+  border-radius:18px;
   background:#000;
   color:#FFF;
   font-family:'Outfit',sans-serif;
@@ -15,6 +15,10 @@
 
 .editor-tooltip {
   position:fixed;
+  inset:auto;
+  margin:0;
+  border:0;
+  overflow:visible;
   z-index:2147483647;
   pointer-events:none;
   white-space:pre-line;

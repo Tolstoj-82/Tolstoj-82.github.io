@@ -187,3 +187,39 @@ test('Scale guide follows pitched notes and leaves ambiguous songs unmarked',()=
   assert.equal(guide([0,1,2,3,4,5,6,7,8,9,10,11]),'');
   assert.equal(guide([0,2,4,5,7,9,11,0,2,4,5,7,9,11]),'');
 });
+
+test('timeline aligns looping channels without repeating intros or one-shot tracks',()=>{
+  const song=M.empty();
+  const track=(frames,loop)=>({events:frames.map(n=>({tempo:song.times.indexOf(n)})),loop});
+  song.tracks=[track([12,6],0),track([12],0),track([],null)];
+  assert.equal(M.timeline(song).length,36);
+  song.tracks[0]=track([3,12,6],1);
+  assert.equal(M.timeline(song).length,39);
+  song.tracks.push(track([48],null));
+  assert.equal(M.timeline(song).length,75);
+  song.tracks=[track([12],null),track([18],null)];
+  assert.equal(M.timeline(song).length,18);
+});
+
+test('tempo changes only used slots and survives assembly export',()=>{
+  const song=M.songAt(M.tables(fixture()),1);
+  const {times,rounded}=M.scaledTimes(song,2);
+  assert.deepEqual(times.slice(0,5),[2,3,8,6,256]);
+  assert.equal(rounded,true);
+  assert.equal(song.times[0],3);
+  assert.deepEqual(M.parse(M.encode({...song,times})).times,times);
+  assert.throws(()=>M.scaledTimes(song,0.01),/frame range/);
+});
+test('timing writes identify only overlapping songs using edited slots',()=>{
+  const data=fixture();
+  data.writeUInt16LE(0x7000,0x6f3f+11+1);
+  const engine=M.tables(data),song=M.songAt(engine,1);
+  song.times[2]=9;
+  assert.deepEqual(M.timingPatch(engine,1,song.times).shared,[]);
+  song.times[1]=256;
+  const {writes,shared}=M.timingPatch(engine,1,song.times);
+  assert.deepEqual(writes,[[0x6efa,0],[0x6efb,9]]);
+  assert.equal(shared.length,15);
+  assert.ok(!shared.includes(M.songTitle(engine,2)));
+  assert.equal(data[0x6efa],5);
+});

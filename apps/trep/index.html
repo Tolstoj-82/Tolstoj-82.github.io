@@ -10,8 +10,8 @@
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
     <link rel="manifest" href="images/site.webmanifest">
-  <link rel="stylesheet" href="../trep/editor-tooltip.css">
-<script defer src="../trep/editor-tooltip.js"></script>
+  <link rel="stylesheet" href="../trep/editor-tooltip.css?v=3">
+<script defer src="../trep/editor-tooltip.js?v=3"></script>
 </head>
   <body data-mobile-warning-app="TREP 2.0">
     <div class="container">
@@ -19,8 +19,7 @@
         <span>TREP 2.0 <span class="site-header-meta">2023–2026 Tolstoj</span></span>
         <nav id="workspaces" hidden aria-label="Workspace">
           <button type="button" data-view="rom" aria-pressed="true" aria-label="ROM editor" title="ROM editor"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3H10a2 2 0 0 0 4 0H18V21H6Z M3 6H6M3 10H6M3 14H6M3 18H6 M18 6H21M18 10H21M18 14H21M18 18H21"/></svg><span>ROM editor</span></button>
-          <button type="button" data-view="piano" aria-pressed="false" aria-label="Piano roll" title="Piano roll"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4h20v16H2z M9 4v16 M16 4v16 M8 4v9h2V4 M15 4v9h2V4"/></svg><span>Piano roll</span></button>
-          <button type="button" data-view="effects" aria-pressed="false" aria-label="Sound effects" title="Sound effects"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 10v4 M6 6v12 M10 3v18 M14 8v8 M18 5v14 M22 10v4"/></svg><span>Sound effects</span></button>
+          <button type="button" data-view="piano" aria-pressed="false" aria-label="Music Editor" title="Music Editor"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4h20v16H2z M9 4v16 M16 4v16 M8 4v9h2V4 M15 4v9h2V4"/></svg><span>Music Editor</span></button>
         </nav>
       </header>
       <div id="wrapper2" style="text-align: center;">
@@ -55,7 +54,7 @@
       
       <div id="wrapper" style="display: none;">
 
-        <p id="audio-engine-hint" role="status" hidden>This ROM uses the hUGE sound engine. Piano roll and sound effects editing are unavailable.</p>
+        <p id="audio-engine-hint" role="status" hidden>This ROM uses the hUGE sound engine. The Music Editor is unavailable.</p>
         <div class="gg-section-heading">
           <label id="ggCodeModeLabel" for="ggCode"><b>Game Genie Code</b></label>
           <span class="info-tooltip" tabindex="0" aria-label="Game Genie code format information">i
@@ -806,7 +805,7 @@
     <script src="assembly.js"></script>
     <script src="codeBrowser.js?v=20261223-1"></script>
 
-    <script src="audio-workspace.js?v=20261223-9"></script>
+    <script src="audio-workspace.js?v=20261223-10"></script>
     <script src="rom-session.js?v=20261223-8"></script>
 
   </body>

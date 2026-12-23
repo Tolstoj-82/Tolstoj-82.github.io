@@ -27,20 +27,19 @@
         catch{/* A single unreadable song need not disable the entire roll. */}
       }
     }catch(error){console.info('TREP audio unavailable:',error.message);}
-    nav.querySelector('[data-view="piano"]').hidden=!piano;
-    nav.querySelector('[data-view="effects"]').hidden=!effects;
+    nav.querySelector('[data-view="piano"]').hidden=!piano&&!effects;
     nav.hidden=!piano&&!effects;
     port?.close();
     frame?.remove();
     frame=port=null;
     const previous=detail.recovery?.view;
-    show(previous==='piano'&&piano || previous==='effects'&&effects ? previous : 'rom');
+    show(!nav.hidden && ['piano','effects'].includes(previous) ? 'piano' : 'rom');
   });
 
   function openAudio(){
     frame=document.createElement('iframe');
     frame.id='trep-audio';
-    frame.title='TREP 2.0 audio editor';
+    frame.title='TREP 2.0 Music Editor';
     frame.src='../music-editor/index.html?trep';
     frame.addEventListener('load',()=>{
       const pipe=new MessageChannel();

@@ -26,7 +26,7 @@
 
 ## TREP 2.0 audio
 
-Open a compatible .gb in TREP and choose Piano roll or Sound effects. Apply to ROM changes the working copy after confirmation. Use the ROM editor download to save that copy. For edits that require a larger or differently arranged sequence, export the assembly.
+Open a compatible .gb in TREP and choose Music Editor. Open Sound effects from the music toolbar. Apply to ROM changes the working copy after confirmation. Use the ROM editor download to save that copy. For edits that require a larger or differently arranged sequence, export the assembly.
 
 Select a .trep.json file together with the .gb to override audio detection. See [KLM.trep.json](KLM.trep.json) for a complete example. KLM.gb also works without this file. The standalone music editor accepts the same pair. Each audio field is optional. Strings are hexadecimal file offsets, numbers are decimal. A matching .sym or .map can provide the addresses directly. Both editors resolve recognized labels and accept either linker file independently. Explicit audio fields override those labels.
 

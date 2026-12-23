@@ -48,8 +48,9 @@
     });
     refreshMix();
     $('roll-scale').value=saved.scaleGuide||'';
-    $('roll-unit').value=saved.unit||'frames';
+    $('roll-unit').value=saved.unit||'beats';
     $('beat-length').value=saved.beat||30;
+    syncTempo();
     zoom.value=saved.zoom;
     zoom.dispatchEvent(new Event('input'));
     roll.seek(saved.start??0);

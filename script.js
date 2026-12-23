@@ -1007,14 +1007,39 @@ document.addEventListener("DOMContentLoaded", () => {
         toolsTrigger.addEventListener("click", () => {
           if (menuContainer.contains(categories)) expandToolCategories(categories.inert);
         });
-        categories.addEventListener("beforetoggle", (event) => {
-          toolsTrigger.setAttribute("aria-expanded", String(event.newState === "open"));
-          if (event.newState !== "open") return;
+        // The fixed popover lives outside the header, which changes height on scroll.
+        function positionCategories() {
+          if (!categories.matches(":popover-open")) return;
           const rect = toolsTrigger.getBoundingClientRect();
-          const width = parseFloat(getComputedStyle(categories).width);
-          categories.style.left = `${Math.max(8, Math.min(rect.left + (rect.width - width) / 2, innerWidth - width - 8))}px`;
-          categories.style.top = `${rect.bottom + 6}px`;
+          const width = categories.offsetWidth;
+          const left = Math.max(8, Math.min(rect.left + (rect.width - width) / 2, innerWidth - width - 8));
+          categories.style.left = left + "px";
+          categories.style.top = rect.bottom + 6 + "px";
+        }
+        let closeTimer;
+        const headerSize = new ResizeObserver(positionCategories);
+        categories.addEventListener("beforetoggle", (event) => {
+          const open = event.newState === "open";
+          toolsTrigger.setAttribute("aria-expanded", String(open));
+          clearTimeout(closeTimer);
+          if (open) {
+            requestAnimationFrame(positionCategories);
+            headerSize.observe(toolsTrigger.closest("header"));
+          } else {
+            headerSize.disconnect();
+          }
         });
+        for (const element of [toolsTrigger, categories]) {
+          element.addEventListener("pointerenter", () => clearTimeout(closeTimer));
+          element.addEventListener("pointerleave", (event) => {
+            if (event.pointerType !== "mouse" || !categories.matches(":popover-open")) return;
+            clearTimeout(closeTimer);
+            closeTimer = setTimeout(() => {
+              if (!toolsTrigger.matches(":hover") && !categories.matches(":hover, :focus-within")) closeToolCategories();
+            }, 250);
+          });
+        }
+        window.addEventListener("scroll", positionCategories, { passive: true });
         window.addEventListener("resize", () => {
           if (categories.matches(":popover-open")) categories.hidePopover();
         });

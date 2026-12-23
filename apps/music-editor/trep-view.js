@@ -3,7 +3,7 @@
 if(window.parent!==window&&location.search==='?trep'){
   const style=document.createElement('link');
   style.rel='stylesheet';
-  style.href='trep-view.css?v=8';
+  style.href='trep-view.css?v=10';
   document.head.append(style);
   document.title='TREP 2.0';
   const main=document.querySelector('main');
@@ -14,27 +14,10 @@ if(window.parent!==window&&location.search==='?trep'){
   $('fx-save').textContent='Export effect';
   transport.prepend($('song'));
   transport.append($('save'));
-  const sound=document.createElement('button');
-  sound.textContent='Channel sound';
-  sound.onclick=()=>openSound(channel);
-  const level=document.createElement('input');
-  level.type='range';
-  level.setAttribute('aria-label','Channel volume');
-  $('roll-view').after(sound,level);
-  function mixer(){
-    sound.hidden=channel===3;
-    level.value=mix[channel].level.value;
-  }
-  level.oninput=()=>{
-    mix[channel].level.value=level.value;
-    refreshMix();
-  };
-  $('channel-strip').addEventListener('mixchange',mixer);
-
   let bank=null,port;
   function audioLabel(fx){
     const select=$(fx?'fx-preset':'song');
-    return (fx?'Sound effect':'Piano roll')+' "'+select.selectedOptions[0].text+'"';
+    return (fx?'Sound effect':'Music Editor')+' "'+select.selectedOptions[0].text+'"';
   }
   window.addEventListener('assemblydownload',event=>{
     port?.postMessage({exported:event.detail,label:audioLabel(event.detail.startsWith('PlayEffect'))});
@@ -42,9 +25,9 @@ if(window.parent!==window&&location.search==='?trep'){
   let pendingApply;
   function applyChanges(fx){
     if(pendingApply)return false;
-    const {changes,repeated}=trepAudioPatch(fx);
+    const {changes,repeated,shared}=trepAudioPatch(fx);
     if(!changes.length){message('No changes to apply.');return true;}
-    const notice=repeated?'This also updates '+repeated+' linked notes.':'Shared data can affect other uses of the same sound.';
+    const notice=(shared.length?'Shared timing changes may also affect '+shared.join(', ')+'. ':'')+(repeated?'This also updates '+repeated+' linked notes.':shared.length?'':'Shared data can affect other uses of the same sound.');
     return new Promise(resolve=>{
       port.postMessage({changes,notice,label:audioLabel(fx)});
       pendingApply={resolve,fx};
@@ -87,7 +70,7 @@ if(window.parent!==window&&location.search==='?trep'){
       message("Applied to the working ROM.");return;
     }
     stop();
-    if(view==='rom')return;
+    if(view==='rom'){$('fx-dialog').close();return;}
     if(bytes&&(!bank||bytes.some((v,i)=>v!==bank[i]))){
       if(!bank||await editorDialog('Reload ROM audio?', 'The ROM has changed. Reloading will replace your current audio edits.', 'Reload')){
         try{
@@ -99,7 +82,8 @@ if(window.parent!==window&&location.search==='?trep'){
         }catch(error){
           message(error.message,true);
           document.body.hidden=false;
-          $('music-workspace').hidden=$('effects').hidden=true;
+          $('fx-dialog').close();
+          $('music-workspace').hidden=true;
           return;
         }
       }
@@ -107,12 +91,10 @@ if(window.parent!==window&&location.search==='?trep'){
     document.body.hidden=false;
     if(!bank)return;
     window.restoreTrepAudio(sessionId);
-    if(view==='effects')$('fx-mode').click();
-    else{
-      $('music-mode').click();
-      if($('roll').hidden)$('roll-view').click();
-      mixer();
-    }
+    $('music-workspace').hidden=false;
+    document.body.classList.toggle('effects-only',!romSong);
+    if(!romSong)$('fx-mode').click();
+    else if($('roll').hidden)$('roll-view').click();
   }
   window.addEventListener('message',function connect(event){
     if(event.source!==parent||(location.protocol!=='file:'&&event.origin!==location.origin)||event.data!=='trep-audio'||!event.ports[0])return;

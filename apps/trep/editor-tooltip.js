@@ -2,11 +2,14 @@
   const tip=document.createElement('div');
   tip.className='editor-tooltip';
   tip.setAttribute('role','tooltip');
+  // Use the browser top layer so dialogs and scrolling popovers cannot cover the tip.
+  if(tip.showPopover)tip.popover='manual';
   let owner,original;
 
   function hide(){
     if(!owner)return;
     if(original && !owner.hasAttribute('title'))owner.title=original;
+    if(tip.showPopover && tip.matches(':popover-open'))tip.hidePopover();
     tip.remove();
     owner=null;
   }
@@ -26,6 +29,7 @@
     if(original)el.removeAttribute('title');
     tip.textContent=text;
     (el.closest('dialog[open]') || document.body).append(tip);
+    tip.showPopover?.();
     const r=el.getBoundingClientRect();
     const x=r.width>300 && event.clientX!=null?event.clientX:r.left+r.width/2;
     const w=tip.offsetWidth,h=tip.offsetHeight;
@@ -37,6 +41,9 @@
     tip.style.setProperty('--arrow',Math.max(9,Math.min(w-9,x-left))+'px');
   }
 
+  document.addEventListener('beforetoggle',e=>{
+    if(e.target!==tip && e.newState==='closed' && owner && e.target.contains(owner))hide();
+  },true);
   document.addEventListener('pointerover',show,true);
   document.addEventListener('pointerout',e=>{
     if(owner && !owner.contains(e.relatedTarget))hide();

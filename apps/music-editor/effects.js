@@ -16,16 +16,22 @@ const effectEditor=(()=>{
   let steps,index;
   const drafts=new Map();
   let selected;
-  function mode(fx){
+  const dialog=$('fx-dialog');
+  function mode(open){
+    if(!open){dialog.close();return;}
+    if(dialog.open || $('fx-mode').hidden)return;
     stop();
-    $('effects').hidden=!fx;
-    $('music-workspace').hidden=fx;
-    $('music-mode').setAttribute('aria-pressed',!fx);
-    $('fx-mode').setAttribute('aria-pressed',fx);
-    for(const id of ['new','song','save'])$(id).hidden=fx;
+    $('fx-code').open=false;
+    $('fx-status').textContent='';
+    dialog.showModal();
+    dialog.scrollTop=0;
   }
-  $('music-mode').onclick=()=>mode(false);
+  $('fx-close').onclick=()=>mode(false);
   $('fx-mode').onclick=()=>mode(true);
+  dialog.addEventListener('close',()=>stop());
+  $('fx-code').ontoggle=()=>{
+    if($('fx-code').open)$('fx-code').scrollIntoView({block:'nearest'});
+  };
   const builtInCount=library.length;
   function group(label,entries,offset=0){
     const group=document.createElement('optgroup');
@@ -36,6 +42,7 @@ const effectEditor=(()=>{
   group('Built-in presets',library);
   function loadRom(engine,filename){
     const entries=readRomEffects(engine,Math.floor(performance.now()*16384/1000));
+    if(window.applyTrepSong)$('fx-mode').hidden=!entries.length;
     library.splice(builtInCount,Infinity,...entries);
     for(const id of drafts.keys())if(id>=builtInCount)drafts.delete(id);
     picker.replaceChildren();
@@ -355,7 +362,7 @@ const effectEditor=(()=>{
       $('fx-save').dispatchEvent(new CustomEvent('effectrender',{detail:false}));
     },
     romIndex:()=>selected-builtInCount,
-    snapshot:()=>({version:3,drafts:[...drafts],selected,index,active:!$('effects').hidden}),
+    snapshot:()=>({version:3,drafts:[...drafts],selected,index,active:dialog.open}),
     restore(saved){
       // Combine drafts from sessions saved before the two phases shared a preset.
       if(!saved.version&&library.length>builtInCount){

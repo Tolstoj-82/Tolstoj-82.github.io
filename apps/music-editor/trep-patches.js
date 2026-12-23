@@ -15,7 +15,7 @@ function trepAudioPatch(fx){
     copy[at]=value;
   }
   const trial={...engine,data:copy};
-  let repeated=0;
+  let repeated=0,shared=[];
   if(fx){
     const {selected,drafts}=effectEditor.snapshot();
     const draft=new Map(drafts).get(selected);
@@ -62,7 +62,9 @@ function trepAudioPatch(fx){
     });
   }else{
     const original=M.songAt(engine,romSong),compiled=compiledSong();
-    requireFit(original.times.every((v,i)=>v===song.times[i]));
+    const timing=M.timingPatch(engine,romSong,song.times);
+    shared=timing.shared;
+    for(const [at,value] of timing.writes)put(at,value);
     original.tracks.forEach((track,c)=>{
       const edited=compiled.tracks[c];
       requireFit(track.loop===edited.loop&&track.events.length===edited.events.length);
@@ -82,6 +84,7 @@ function trepAudioPatch(fx){
       });
     });
     const result=M.songAt(trial,romSong);
+    requireFit(result.times.every((v,i)=>v===song.times[i]));
     result.tracks.forEach((t,c)=>{
       requireFit(t.events.length===compiled.tracks[c].events.length&&t.loop===compiled.tracks[c].loop);
       t.events.forEach((e,i)=>{
@@ -93,5 +96,5 @@ function trepAudioPatch(fx){
   }
   const changes=[...writes].filter(([address,value])=>engine.data[address]!==value)
     .map(([address,value])=>[address,engine.data[address],value]);
-  return {changes,repeated};
+  return {changes,repeated,shared};
 }

@@ -11,6 +11,27 @@ const GBMusicEngine = (() => {
   function address(p){ check(p>=0x4000 && p<0x8000,'Invalid bank 1 pointer '+hex(p,4)); return p; }
   const emptyTrack = () => ({events:[],loop:null});
   const empty = () => ({flags:0,times:[3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48],tracks:names.map(emptyTrack)});
+  function timeline(song){
+    const tracks=song.tracks.map(track=>{
+      let end=0;
+      const starts=track.events.map(e=>{
+        const start=end;
+        end+=song.times[e.tempo];
+        return start;
+      });
+      const intro=starts[track.loop]??end;
+      return {end,starts,intro,period:end-intro};
+    });
+    const gcd=(a,b)=>b?gcd(b,a%b):a;
+    let cycle=0,lead=0,once=0;
+    for(const {period,intro,end} of tracks){
+      if(!period){once=Math.max(once,end);continue;}
+      lead=Math.max(lead,intro);
+      cycle=cycle?cycle/gcd(cycle,period)*period:period;
+    }
+    const length=cycle?lead+cycle*Math.max(1,Math.ceil((once-lead)/cycle)):once;
+    return {tracks,length,lead,cycle};
+  }
   function tables(data,metadata={}){
     const layout={};
     if(metadata.songTitles)layout.songTitles=metadata.songTitles;
@@ -198,6 +219,44 @@ const GBMusicEngine = (() => {
     check(engine.index,'No compatible song table.');
     return readSong(engine.data,word(engine.data,engine.index+(n-1)*2),true);
   }
+  function scaledTimes(song,ratio){
+    check(Number.isFinite(ratio)&&ratio>0,'Choose a positive tempo.');
+    const used=new Set(song.tracks.flatMap(track=>track.events.map(e=>e.tempo)));
+    let rounded=false;
+    const times=song.times.map((frames,i)=>{
+      if(!used.has(i))return frames;
+      const exact=frames/ratio,value=Math.round(exact);
+      check(value>=1&&value<=256,'This tempo needs a note outside the 1 to 256 frame range. Choose a speed closer to 1x.');
+      if(Math.abs(value-exact)>1e-8)rounded=true;
+      return value;
+    });
+    return {times,rounded};
+  }
+
+  function timingPatch(engine,n,times){
+    const table=id=>address(word(engine.data,address(word(engine.data,engine.index+(id-1)*2))+1));
+    const base=table(n),writes=[],shared=[];
+    times.forEach((value,i)=>{
+      check(Number.isInteger(value)&&value>=1&&value<=256,'Invalid frame count.');
+      if(engine.data[base+i]!==value%256)writes.push([address(base+i),value%256]);
+    });
+    if(writes.length)for(let id=1;id<=17;id++){
+      if(id===n)continue;
+      let start;
+      try{start=table(id);}catch{continue;}
+      const slots=writes.map(([at])=>at-start).filter(i=>i>=0&&i<16);
+      if(!slots.length)continue;
+      try{
+        const other=songAt(engine,id);
+        if(!other.tracks.some(t=>t.events.some(e=>slots.includes(e.tempo))))continue;
+      }catch{
+        // Unreadable songs with overlapping tables may still use the changed slots.
+      }
+      shared.push(songTitle(engine,id));
+    }
+    return {writes,shared};
+  }
+
   function encode(song){
     const lines=['; Place in bank 1 and point the song table here.',
       'EditorSong:', '    db '+hex(song.flags),'    dw .Timing',
@@ -299,6 +358,6 @@ const GBMusicEngine = (() => {
     check(song.tracks[channel].events.length,'No notes in this section.');
     return song;
   }
-  return {empty,names,fps,hex,tables,noiseHit,noiseGenerator,keyCode,pitch,songTitle,songAt,decode,encode,parse};
+  return {empty,scaledTimes,timingPatch,timeline,names,fps,hex,tables,noiseHit,noiseGenerator,keyCode,pitch,songTitle,songAt,decode,encode,parse};
 })();
 if(typeof module!=='undefined')module.exports=GBMusicEngine;

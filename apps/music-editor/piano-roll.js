@@ -59,9 +59,37 @@ function createPianoRoll(){
   const viewport=$('roll-scroll'),sheet=$('roll-sheet'),pitch=$('roll-pitch');
   const zoom=$('roll-zoom').querySelector('input');
   const height=24,keys=58;
+  let hoverY=null,hoverKey,keyRows=[];
+  function highlightKey(){
+    let next;
+    if(hoverY!==null && !$('roll').hidden){
+      // Notes sit above the lanes, so resolve the pitch from the sheet position.
+      const y=hoverY-viewport.getBoundingClientRect().top-viewport.clientTop;
+      const pinned=channel===3?2:3;
+      if(y>=pinned*height && y<viewport.clientHeight)
+        next=keyRows[Math.floor((y+viewport.scrollTop)/height)-2];
+    }
+    if(next===hoverKey)return;
+    hoverKey?.classList.remove('key-hover');
+    hoverKey=next;
+    hoverKey?.classList.add('key-hover');
+  }
+  sheet.addEventListener('pointermove',event=>{
+    if(event.pointerType==='touch')return;
+    hoverY=event.clientY;
+    highlightKey();
+  });
+  for(const type of ['pointerleave','pointercancel'])sheet.addEventListener(type,()=>{
+    hoverY=null;
+    highlightKey();
+  });
+  viewport.addEventListener('scroll',highlightKey);
   let startFrame=0,marker,handle;
   let scale=+zoom.value,starts=[],blocks=[],codes=[],line,total=0;
 
+  let timeline,displayEnd,refreshCopies,linked=[];
+  viewport.addEventListener('scroll',()=>refreshCopies?.());
+  new ResizeObserver(()=>refreshCopies?.()).observe(viewport);
   const guide=$('roll-scale');
   const roots='C C# D D# E F F# G G# A A# B'.split(' ');
   const scales=rollScales;
@@ -83,7 +111,7 @@ function createPianoRoll(){
   const unit=$('roll-unit'),beat=$('beat-length');
   const beatSize=()=>Math.min(256,Math.max(1,Math.round(+beat.value||30)));
   const units=frames=>unit.value==='beats'?+(frames/beatSize()).toFixed(2):frames;
-  unit.onchange=beat.onchange=()=>{beat.value=beatSize();draw();};
+  unit.onchange=draw;
   let selected=new Set(),anchor=0;
   const multi=$('roll-multi');
   const tools=$('roll-tools').querySelectorAll('[data-tool]');
@@ -131,10 +159,10 @@ function createPianoRoll(){
   window.addEventListener('blur',()=>{sHeld=ctrlHeld=false;showTool();});
   sheet.addEventListener('pointerdown',start=>{
     if(!sheet.classList.contains('selecting')||!start.isPrimary||start.button!==0)return;
-    if(start.target.closest('.roll-key,.roll-rests,.roll-ruler,.roll-noise'))return;
+    if(start.target.closest('.channel-edge,.channel-boundary,.roll-key,.roll-rests,.roll-ruler,.roll-noise'))return;
     const block=start.target.closest('.roll-note');
     const events=current().events;
-    const hit=block?blocks.indexOf(block):-1;
+    const hit=block?Number(block.dataset.index):-1;
     if(block&&(selected.has(events[hit])||start.shiftKey))return;
     start.preventDefault();
     start.stopPropagation();
@@ -144,7 +172,7 @@ function createPianoRoll(){
     const additive=(start.ctrlKey||start.metaKey)&&(tool==='selecting'||selected.size>1);
     const rect=sheet.getBoundingClientRect();
     const x0=start.clientX-rect.left,y0=start.clientY-rect.top;
-    const bounds=blocks.map(b=>[b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight]);
+    const bounds=linked.flatMap((copies,j)=>copies.map(b=>[b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight,j]));
     let dragging=false;
     function move(e){
       if(e.pointerId!==start.pointerId)return;
@@ -156,10 +184,12 @@ function createPianoRoll(){
       const right=Math.max(x,x0),bottom=Math.max(y,y0);
       Object.assign(box.style,{left:left+'px',top:top+'px',width:right-left+'px',height:bottom-top+'px'});
       selected=additive?new Set(original):new Set();
-      bounds.forEach(([bx,by,w,h],j)=>{
+      bounds.forEach(([bx,by,w,h,j])=>{
         if(events[j].code!==1&&bx<right&&bx+w>left&&by<bottom&&by+h>top)selected.add(events[j]);
+      });
+      linked.forEach((copies,j)=>{
         const pressed=String(selected.has(events[j]));
-        if(blocks[j].getAttribute('aria-pressed')!==pressed)blocks[j].setAttribute('aria-pressed',pressed);
+        for(const b of copies)b.setAttribute('aria-pressed',pressed);
       });
     }
     function finish(e){
@@ -200,7 +230,7 @@ function createPianoRoll(){
       anchor=row;
     }
     $('note-sound').disabled=!selectedNotes().length;
-    blocks.forEach((b,j)=>b.setAttribute('aria-pressed',selected.has(events[j])));
+    linked.forEach((copies,j)=>copies.forEach(b=>b.setAttribute('aria-pressed',selected.has(events[j]))));
     rememberSelection(events.flatMap((e,j)=>selected.has(e)?[j]:[]),anchor);
     if(current().events[row]?.code===0xa4&&!pitch.querySelector('option[value="164"]'))
       pitch.add(new Option(sound(channel,0xa4),0xa4));
@@ -326,7 +356,7 @@ function createPianoRoll(){
       const shift=snap(edge+dx/scale)-edge;
       const wanted=original+(left?-shift:shift);
       next=choices.reduce((a,b)=>Math.abs(a.length-wanted)<=Math.abs(b.length-wanted)?a:b);
-      block.style.left=keys+(starts[i]+(left?original-next.length:0))*scale+'px';
+      block.style.left=keys+(Number(block.dataset.offset||0)+starts[i]+(left?original-next.length:0))*scale+'px';
       block.style.width=Math.max(1,next.length*scale-1)+'px';
       block.textContent=units(next.length);
       $('tempo').value=song.times.indexOf(next.length);
@@ -524,7 +554,7 @@ function createPianoRoll(){
           const step=Math.min(...song.times);
           const delta=unit.value==='beats'?snap(starts[i]+dx/scale)-starts[i]:Math.round(dx/(scale*step))*step;
           frame=starts[i]+Math.max(-starts[indices[0]],delta);
-          for(const j of indices)blocks[j].style.transform='translateX('+((frame-starts[i])*scale)+'px)';
+          for(const j of indices)for(const b of linked[j])b.style.transform='translateX('+((frame-starts[i])*scale)+'px)';
           return;
         }
         const next=from+Math.max(-Math.min(...positions),Math.min(codes.length-2-Math.max(...positions),Math.round((move.clientY-y)/height)));
@@ -540,16 +570,14 @@ function createPianoRoll(){
           updateTransport();
         }catch(error){report(error);}
         indices.forEach((j,k)=>{
-          blocks[j].style.transform='translateY('+((target-from)*height)+'px)';
-          blocks[j].textContent=sound(channel,codes[positions[k]+target-from]);
+          for(const b of linked[j]){b.style.transform='translateY('+((target-from)*height)+'px)'; b.textContent=sound(channel,codes[positions[k]+target-from]);}
         });
       };
       block.onpointerup=block.onpointercancel=end=>{
         block.onpointermove=block.onpointerup=block.onpointercancel=null;
         block.classList.remove("moving");
         for(const j of indices){
-          blocks[j].style.transform='';
-          blocks[j].textContent=sound(channel,events[j].code);
+          for(const b of linked[j]){b.style.transform=''; b.textContent=sound(channel,events[j].code);}
         }
         if(end.type==='pointercancel'){preview?.stop();return;}
         if(!axis&&picking){
@@ -573,7 +601,7 @@ function createPianoRoll(){
     stop();
   }
   sheet.addEventListener('pointerdown',e=>{
-    if(!sheet.classList.contains('listening')||e.button!==0||!e.isPrimary||e.target.closest('.roll-key'))return;
+    if(!sheet.classList.contains('listening')||e.button!==0||!e.isPrimary||e.target.closest('.roll-key,.channel-edge,.channel-boundary'))return;
     const frame=Math.floor((e.clientX-sheet.getBoundingClientRect().left-keys)/scale);
     if(frame<0)return;
     e.preventDefault();
@@ -593,6 +621,156 @@ function createPianoRoll(){
     marker.style.left=handle.style.left=x;
     handle.title=unit.value==='beats'?'Playback starts at beat '+Number((1+units(startFrame)).toFixed(2)):'Playback starts at frame '+startFrame;
   }
+  function installEdges(ruler,track){
+    const first=track.loop??0;
+    const span=part('div','channel-span');
+    ruler.append(span);
+    function range(start,end){
+      span.style.left=keys+start*scale+'px';
+      span.style.width=(end-start)*scale+'px';
+    }
+    function edge(left){
+      const origin=left?starts[first]:total;
+      const bar=part('div','channel-boundary');
+      const grip=part('button','channel-edge '+(left?'start':'end'));
+      grip.title=left?'Move loop start':'Trim channel or extend with rests';
+      grip.setAttribute('aria-label',grip.title);
+      function position(frame){
+        bar.style.left=grip.style.left=keys+frame*scale+'px';
+        range(left?frame:starts[first],left?total:frame);
+      }
+      position(origin);
+      ruler.append(grip);sheet.append(bar);
+      grip.style.width=Math.min(15,Math.max(3,(total-starts[first])*scale/2))+'px';
+      bar.onpointerdown=grip.onpointerdown=e=>{
+        e.stopPropagation();
+        if(e.button!==0)return;
+        e.preventDefault();
+        stop();
+        grip.setPointerCapture(e.pointerId);
+        bar.classList.add('dragging');
+        const scroll=viewport.scrollLeft;
+        const boundaries=left?starts:starts.slice(first+1).concat(total);
+        let target=origin,extra=[];
+        grip.onpointermove=move=>{
+          const dx=move.clientX-e.clientX+viewport.scrollLeft-scroll;
+          const wanted=snap(origin+dx/scale);
+          extra=[];
+          if(!left && wanted>total){
+            const gap=Math.min(wanted-total,Math.max(...song.times)*(4096-track.events.length));
+            extra=gapSlots(gap)??[];
+            if(extra.length+track.events.length>4096)extra=[];
+            target=extra.reduce((n,j)=>n+song.times[j],total);
+          }else target=boundaries.reduce((a,b)=>Math.abs(a-wanted)<=Math.abs(b-wanted)?a:b);
+          position(target);
+          grip.dataset.position=unit.value==='beats'?'Beat '+(1+units(target)):target+' fr';
+        };
+        grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=end=>{
+          grip.onpointermove=grip.onpointerup=grip.onpointercancel=grip.onlostpointercapture=null;
+          delete grip.dataset.position;
+          bar.classList.remove('dragging');
+          if(end.type!=='pointerup'||target===origin){position(origin);return;}
+          if(left)track.loop=starts.indexOf(target);
+          else if(target<total)track.events.splice(starts.indexOf(target));
+          else track.events.push(...extra.map(tempo=>({code:1,tempo,prefix:[]})));
+          row=Math.min(row,track.events.length-1);
+          changed();
+        };
+      };
+    }
+    if(track.loop!==null)edge(true);
+    edge(false);
+  }
+
+  // Materialize only nearby repetitions. Every copy binds to its source index.
+  function installCopies(rests,noise,pitches,pitchOffset){
+    let low=-1,high=-1;
+    const copies=[];
+    const boxes=[];
+    const loopNotes=blocks.slice(current().loop??0).filter(b=>!b.classList.contains('rest'));
+    const tops=loopNotes.map(b=>parseFloat(b.style.top));
+    const top=tops.length?Math.min(...tops)-4:(channel===3?2:3)*height;
+    const bottom=tops.length?Math.max(...tops)+height+2:top+height;
+    function frameRepeat(start,period,number){
+      const width=(Math.min(displayEnd,start+period)-start)*scale;
+      const box=part('div','repeat-box');
+      box.setAttribute('aria-hidden','true');
+      Object.assign(box.style,{left:keys+start*scale+'px',width:width+'px',top:top+'px',height:(bottom-top)+'px'});
+      if(width>=22){
+        const label=part('span','repeat-caption',width>=88?'Repeat '+number:String(number));
+        label.innerHTML='<svg viewBox="0 0 16 16"><path d="M3 8V6a2 2 0 0 1 2-2h8m-3-3 3 3-3 3M13 8v2a2 2 0 0 1-2 2H3m3 3-3-3 3-3"/></svg>'+label.textContent;
+        box.append(label);
+      }
+      // The channel-end handle already marks the first repeat.
+      if(number>1){
+        const divider=part('div','repeat-divider');
+        divider.style.left=box.style.left;
+        copies.push(divider);
+        sheet.append(divider);
+      }
+      boxes.push(box);
+      copies.push(box);
+      sheet.append(box);
+    }
+    refreshCopies=()=>{
+      const left=Math.max(0,viewport.scrollLeft-keys)/scale;
+      const right=(viewport.scrollLeft+viewport.clientWidth)/scale;
+      const below=top-viewport.scrollTop<(channel===3?2:3)*height+20;
+      if(left>=low&&right<=high){
+        for(const box of boxes)box.classList.toggle('label-below',below);
+        return;
+      }
+      const pad=Math.max(200,viewport.clientWidth/scale);
+      low=left-pad;high=right+pad;
+      for(const b of copies)b.remove();
+      copies.length=boxes.length=0;
+      linked=blocks.map(b=>[b]);
+      timeline.tracks.forEach(({starts,end,period},c)=>{
+        if(!period||end>=displayEnd)return;
+        const track=song.tracks[c];
+        // A shorter intro can leave only the loop's leading rests at the end.
+        const firstHit=track.events.findIndex((e,i)=>i>=track.loop&&e.code!==1);
+        if(firstHit<0)return;
+        const from=Math.max(1,1+Math.floor((low-end)/period));
+        const until=Math.min(displayEnd,high);
+        for(let shift=from*period;shift+starts[track.loop]<until;shift+=period){
+          if(starts[firstHit]+shift>=displayEnd)break;
+          if(c===channel){
+            frameRepeat(starts[track.loop]+shift,period,shift/period);
+            boxes.at(-1).classList.toggle('label-below',below);
+          }
+          for(let i=track.loop;i<starts.length;i++){
+            const frame=starts[i]+shift;
+            if(frame>=until)break;
+            const e=track.events[i];
+            if(frame+duration(e)<=low)continue;
+            let block,parent;
+            if(c===channel){
+              block=blocks[i].cloneNode(true);
+              block.classList.add('repeat-note');
+              block.dataset.offset=shift;
+              block.tabIndex=-1;
+              block.setAttribute('aria-label',sound(c,e.code)+', linked repeat at frame '+frame);
+              bind(block,i);
+              linked[i].push(block);
+              parent=e.code===1?rests:sheet;
+            }else{
+              if(e.code===1)continue;
+              block=part('span','roll-ghost repeat-ghost');
+              block.style.top=(c===3?5:(pitchOffset+pitches.indexOf(M.keyCode(e.code)))*height+4)+'px';
+              parent=c===3?noise:sheet;
+            }
+            block.style.left=keys+frame*scale+'px';
+            block.style.width=Math.max(1,Math.min(duration(e),displayEnd-frame)*scale-1)+'px';
+            copies.push(block);
+            parent.append(block);
+          }
+        }
+      });
+    };
+    refreshCopies();
+  }
+
   function draw(){
     if($('roll').hidden)return;
     const track=current();
@@ -600,9 +778,11 @@ function createPianoRoll(){
     codes=noteCodes(channel).reverse();
     pitch.replaceChildren(...codes.map(code=>new Option(sound(channel,code),code)));
     if(!track.events[row])pitch.prepend(new Option('Add note',''));
-    starts=[];blocks=[];total=0;
-    for(const e of track.events){starts.push(total);total+=duration(e);}
-    const length=Math.max(...song.tracks.map(t=>t.events.reduce((sum,e)=>sum+duration(e),0)));
+    timeline=M.timeline(song);
+    const timing=timeline.tracks[channel];
+    starts=timing.starts;total=timing.end;blocks=[];linked=[];
+    // Stay within the browser's layout coordinate limit for coprime loops.
+    const length=displayEnd=Math.min(timeline.length,Math.floor(30000000/scale));
     sheet.style.width=(keys+(length+24)*scale)+'px';
     const beats=unit.value==='beats';
     $('beat-setting').hidden=!beats;
@@ -639,17 +819,26 @@ function createPianoRoll(){
     guide.disabled=channel===3;
     const [mode,root]=guide.value.split(':');
     const allowed=new Set(guide.disabled?[]:scales[mode]?.map(step=>roots[(+root+step)%12]));
+    function addKey(lane,name){
+      if(/^[A-G]#?\d/.test(name)){
+        lane.classList.add('piano-key-row');
+        if(name.includes('#'))lane.classList.add('sharp');
+        if(/^C\d/.test(name))lane.classList.add('octave');
+      }
+      lane.append(part('span','roll-key',name));
+    }
     const lanes=codes.map(code=>{
       const name=sound(channel,code);
       const lane=part('div','roll-lane');
       if(allowed.has(name.match(/^[A-G]#?/)?.[0]))lane.classList.add('in-scale');
-      if(name.includes('#'))lane.classList.add('sharp');
-      if(/^C\d/.test(name))lane.classList.add('octave');
-      lane.append(part('span','roll-key',name));
+      addKey(lane,name);
       lane.onclick=e=>{
         if(e.target!==lane)return;
         const frame=(e.clientX-lane.getBoundingClientRect().left-keys)/scale;
-        if(frame>=0&&sheet.classList.contains('drawing'))placeNote(code,Math.floor(snap(frame)));
+        if(frame>=0&&sheet.classList.contains('drawing')){
+          const at=Math.floor(snap(frame));
+          placeNote(code,timing.period&&at>=total&&at<length?timing.intro+(at-total)%timing.period:at);
+        }
       };
       return lane;
     });
@@ -668,7 +857,7 @@ function createPianoRoll(){
     if(channel===3){
       for(const code of pitches){
         const lane=part('div','roll-lane roll-reference');
-        lane.append(part('span','roll-key',sound(0,code)));
+        addKey(lane,sound(0,code));
         frag.append(lane);
       }
     }
@@ -708,6 +897,7 @@ function createPianoRoll(){
       if(track.loop===i){
         block.classList.add('loop');
       }
+      block.dataset.index=i;linked.push([block]);
       bind(block,i);
       blocks.push(block);
       (e.code===1?rests:frag).append(block);
@@ -721,6 +911,10 @@ function createPianoRoll(){
     line.hidden=true;
     frag.append(line);
     sheet.replaceChildren(frag);
+    keyRows=sheet.querySelectorAll('.roll-lane:not(.roll-rests) .roll-key');
+    highlightKey();
+    if(total)installEdges(ruler,track);
+    installCopies(rests,noise,pitches,pitchOffset);
     mark();
   }
   function center(){
@@ -759,10 +953,12 @@ function createPianoRoll(){
     else zoom.stepDown();
     if(+zoom.value!==scale)zoomAt(offset);
   },{passive:false});
-  function tick(event,now){
-    if($('roll').hidden||!event)return;
-    const frame=starts[event.index]+(now-event.time)*M.fps*speed;
-    line.hidden=frame>=total;
+  function tick(frame){
+    if($('roll').hidden||!line||!displayEnd)return;
+    frame=Math.max(0,frame);
+    if(frame>=timeline.length&&timeline.cycle)frame=timeline.lead+(frame-timeline.lead)%timeline.cycle;
+    frame%=displayEnd;
+    line.hidden=false;
     const x=frame*scale;
     line.style.left=keys+x+'px';
     if(x<viewport.scrollLeft||x>viewport.scrollLeft+viewport.clientWidth-keys-4)
