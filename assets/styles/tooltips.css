@@ -1,0 +1,48 @@
+/* Shared shell. Rich tips keep their own layout, triggers and positioning. */
+.info-tooltip [role="tooltip"],.site-tooltip {
+  width:max-content;
+  max-width:min(280px,calc(100vw - 32px));
+}
+html body :is(.site-tooltip,.info-tooltip [role="tooltip"],.medal-tooltip,
+  .achievement-tooltip,.swatch-tooltip,.typography-disabled-hint,
+  .downloads-info-tooltip,.file-symbol-tooltip,#logoHelp,#qrReaderHelp) {
+  box-sizing:border-box;
+  padding:7px 16px;
+  border-radius:18px;
+  background:#000;
+  color:#FFF;
+  font-family:'Outfit',sans-serif;
+  font-size:13px;
+  font-style:normal;
+  font-weight:400;
+  line-height:1.35;
+  text-align:left;
+}
+
+.site-tooltip {
+  position:fixed;
+  inset:auto;
+  margin:0;
+  border:0;
+  overflow:visible;
+  z-index:2147483647;
+  pointer-events:none;
+  white-space:pre-line;
+  overflow-wrap:anywhere;
+}
+.site-tooltip::after {
+  content:"";
+  position:absolute;
+  left:var(--arrow);
+  top:-5px;
+  width:10px;
+  height:10px;
+  background:black;
+  transform:translateX(-50%) rotate(45deg);
+}
+.site-tooltip.above::after {top:auto;bottom:-5px}
+
+html body :is(.swatch-tooltip,.typography-disabled-hint,.file-symbol-tooltip)::after{border-top-color:#000}
+html body .downloads-info-tooltip::before{border-bottom-color:#000}
+/* GB OCR controls use the shared top-layer tooltip instead of a second CSS copy. */
+html body .tooltipButton[data-tooltip]::after,html body .addActionButton[aria-label]::after{content:none}

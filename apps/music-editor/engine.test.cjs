@@ -223,3 +223,11 @@ test('timing writes identify only overlapping songs using edited slots',()=>{
   assert.ok(!shared.includes(M.songTitle(engine,2)));
   assert.equal(data[0x6efa],5);
 });
+
+test('pitch viewport prioritizes visible notes over the opening pitch',()=>{
+  const {bestPitchWindow}=require('./piano-roll.js');
+  assert.equal(bestPitchWindow([1,0,0,0,2,5,2,0,0],5),3);
+  assert.equal(bestPitchWindow([0,0,0,5,0,0,0],3),2);
+  assert.equal(bestPitchWindow([3,1,1,0,0,0],3),0);
+  assert.equal(bestPitchWindow([1,0,0,0,0,4],3),3);
+});

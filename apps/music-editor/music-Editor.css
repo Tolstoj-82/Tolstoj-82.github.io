@@ -425,7 +425,21 @@ button.roll-note.resizing{cursor:ew-resize;z-index:2}
 }
 
 #fx-mode{display:inline-flex;align-items:center;gap:6px;color:#17588e;padding:7px 10px}
-#fx-dialog{width:min(820px,96vw);padding:0;max-height:94dvh;overflow:auto;overscroll-behavior:contain}
+#fx-dialog{width:min(820px,96vw);padding:0;height:min(700px,94dvh);max-height:94dvh;overflow:hidden}
+#fx-dialog[open]{display:flex;flex-direction:column}
+#fx-dialog> :not(#effects){flex:none}
+#effects{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+#fx-dialog #fx-source{height:min(240px,30dvh);resize:none}
+@media(min-width:681px){
+  #effects{grid-template-rows:minmax(0,1fr)}
+  #effects section{overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+  #effects section:first-child{display:flex;flex-direction:column;overflow:hidden;scrollbar-gutter:auto}
+  #fx-library{min-height:0;max-height:none;flex:1}
+}
+@media(max-width:680px){
+  #effects{align-content:start}
+  #fx-dialog #fx-source{height:22dvh}
+}
 .fx-heading{display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:4;
   background:white;padding:10px 16px;border-bottom:1px solid #d5e0eb}
 #fx-title{font-size:20px;margin:0}

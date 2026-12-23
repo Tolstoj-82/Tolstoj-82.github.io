@@ -53,7 +53,28 @@ function detectRollScale(song,base=36){
   if(!candidates.length||(candidates.length>1&&candidates[0].score-candidates[1].score<0.025))return '';
   return candidates[0].value;
 }
-if(typeof module!=='undefined')module.exports=detectRollScale;
+// Count complete pitch lanes only. Break ties by centering the occupied range.
+function bestPitchWindow(counts,visible){
+  let best=0,most=0,imbalance=Infinity;
+  for(let top=0;top+visible<=counts.length;top++){
+    let count=0,first=-1,last=-1;
+    for(let i=0;i<visible;i++){
+      if(!counts[top+i])continue;
+      if(first<0)first=i;
+      last=i;
+      count+=counts[top+i];
+    }
+    const offset=Math.abs(first+last-(visible-1));
+    if(count>most || (count===most && offset<imbalance)){
+      best=top;most=count;imbalance=offset;
+    }
+  }
+  return best;
+}
+if(typeof module!=='undefined'){
+  module.exports=detectRollScale;
+  module.exports.bestPitchWindow=bestPitchWindow;
+}
 
 function createPianoRoll(){
   const viewport=$('roll-scroll'),sheet=$('roll-sheet'),pitch=$('roll-pitch');
@@ -917,12 +938,22 @@ function createPianoRoll(){
     installCopies(rests,noise,pitches,pitchOffset);
     mark();
   }
-  function center(){
+  function center(focusNote=false){
     if($('roll').hidden)return;
-    const code=current().events[row]?.code;
-    const note=code&&code!==1?code:current().events.find(e=>e.code!==1)?.code??50;
-    viewport.scrollTop=channel===3?0:(codes.indexOf(M.keyCode(note))+3.5)*height-viewport.clientHeight/2;
-
+    if(channel===3){viewport.scrollTop=0;return;}
+    // The ruler, rests and noise rows stay pinned above the visible pitches.
+    const available=viewport.clientHeight-3*height;
+    const visible=Math.max(1,Math.floor(available/height));
+    const lanes=new Map(codes.map((code,i)=>[code,i]));
+    const counts=Array(codes.length-1).fill(0);
+    for(const e of focusNote?[current().events[row]]:current().events){
+      if(!e||e.code===1)continue;
+      const lane=lanes.get(M.keyCode(e.code));
+      if(lane!==undefined)counts[lane]++;
+    }
+    if(!counts.some(Boolean))counts[lanes.get(50)]=1;
+    const top=bestPitchWindow(counts,visible);
+    viewport.scrollTop=top*height-Math.max(0,available-visible*height)/2;
   }
   function view(show){
     $('grid').hidden=show;
@@ -936,7 +967,7 @@ function createPianoRoll(){
   }
   $('sequence-view').onclick=()=>view(false);
   $('roll-view').onclick=()=>view(true);
-  pitch.onchange=()=>{if(pitch.value){edit(+pitch.value);center();}};
+  pitch.onchange=()=>{if(pitch.value){edit(+pitch.value);center(true);}};
   function zoomAt(offset){
     const frame=(viewport.scrollLeft+offset)/scale;
     scale=+zoom.value;

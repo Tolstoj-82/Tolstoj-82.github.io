@@ -24,14 +24,13 @@ const effectEditor=(()=>{
     $('fx-code').open=false;
     $('fx-status').textContent='';
     dialog.showModal();
-    dialog.scrollTop=0;
+    $('effects').scrollTop=0;
+    dialog.querySelector('.fx-editor').scrollTop=0;
   }
   $('fx-close').onclick=()=>mode(false);
   $('fx-mode').onclick=()=>mode(true);
   dialog.addEventListener('close',()=>stop());
-  $('fx-code').ontoggle=()=>{
-    if($('fx-code').open)$('fx-code').scrollIntoView({block:'nearest'});
-  };
+
   const builtInCount=library.length;
   function group(label,entries,offset=0){
     const group=document.createElement('optgroup');
