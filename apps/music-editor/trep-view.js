@@ -63,8 +63,9 @@ if(window.parent!==window&&location.search==='?trep'){
   async function show({data:{bytes,name,view,layout,error,applied,cancelled,sessionId,prepareJoke}}){
     if(prepareJoke){
       const blocked=!!(pendingApply||dirty||document.querySelector('dialog[open]'));
-      if(!blocked)stop();
-      port.postMessage({jokeReady:!blocked});
+      if(blocked||!bank||!romSong){port.postMessage({jokeReady:false});return;}
+      stop();
+      openPitchLab(plan=>port.postMessage({jokeReady:true,plan}));
       return;
     }
     if(error||cancelled){
@@ -82,6 +83,7 @@ if(window.parent!==window&&location.search==='?trep'){
       message("Applied to the working ROM.");return;
     }
     stop();
+    if(view==='rom')$('pitch-lab').close();
     if(view==='rom'){$('fx-dialog').close();return;}
     if(bytes&&(!bank||bytes.some((v,i)=>v!==bank[i]))){
       if(!bank||await editorDialog('Reload ROM audio?', 'The ROM has changed. Reloading will replace your current audio edits.', 'Reload')){

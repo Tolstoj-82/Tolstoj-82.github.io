@@ -1,33 +1,63 @@
-<!DOCTYPE html>
-<html data-app="genetic-engineering" lang="en">
+<!doctype html>
+<html lang="ru" translate="no" data-app="genetic-engineering">
 <head>
-  <link rel="stylesheet" href="../../assets/styles/app-tokens.css">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Genetic Engineering</title>
-  <script src="scripts.js" defer></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Генная инженерия</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="../../assets/styles/mobile-app-warning.css?v=20260727-1">
-  <link rel="stylesheet" href="../../assets/styles/tooltips.css">
-  <script defer src="../../assets/scripts/tooltips.js"></script>
-<link rel="stylesheet" href="../../assets/styles/site-language.css">
-<script defer src="../../assets/scripts/site-language.js"></script>
+  <script defer src="puzzle.js"></script>
+  <script defer src="solutions.js"></script>
+  <script defer src="scores.js"></script>
+  <script defer src="scripts.js"></script>
 </head>
-<body data-mobile-warning-app="Genetic Engineering">
-<audio id="beepSound" src="beep.mp3"></audio>
-<audio id="tadaa" src="tada.mp3"></audio>
-<div id="game-area">
-  <div id="next-piece-container">
-    <img src="genetic-engineering.png" width="240">&nbsp;&nbsp;<br>
-    <div id="height-box">&nbsp;</div>
-    <div id="next-piece-board"></div>
-  </div>
-
-  <div id="game-container">
-  </div>
-</div>
-
-<script src="../../assets/scripts/mobile-app-warning.js?v=20260727-1"></script>
+<body>
+  <audio id="beepSound" src="beep.mp3"></audio>
+  <canvas width="352" height="304" aria-label="Генная инженерия"></canvas>
+  <input id="player" maxlength="20" autocomplete="nickname" enterkeyhint="done" hidden>
+  <button id="language" type="button" aria-label="Switch to English" lang="en">
+    <span>RU</span><span>EN</span>
+  </button>
+  <button id="info" lang="en" aria-label="How to play" aria-haspopup="dialog" aria-controls="instructions">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M11 11h1v6m-1.5 0h3"/><circle cx="12" cy="7.5" r=".6"/></svg>
+  </button>
+  <dialog lang="en" id="instructions" aria-labelledby="help-title">
+    <form method="dialog">
+      <h1 id="help-title" aria-live="polite">How to play</h1>
+      <button aria-label="Close" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg></button>
+    </form>
+    <section id="help-body">
+      <p>Cover every green dot without gaps or overlaps. The next piece appears on the left. Once you place a piece, it stays put.</p>
+      <div class="guide">
+        <figure><img src="move.svg" alt="A T piece moving right"><figcaption>Move</figcaption></figure>
+        <figure><img src="rotate.svg" alt="A quarter turn counterclockwise"><figcaption>Rotate</figcaption></figure>
+        <figure><img src="place.svg" alt="A T piece aligned with the dotted target"><figcaption>Place</figcaption></figure>
+      </div>
+      <button id="reveal" class="solution-action" aria-controls="solution">Show solution</button>
+      <p>Pieces can shift away from walls, the ceiling or the floor to complete a rotation. Each step or rotation costs 1 point, including a rotation with a wall kick. You have five lives. Each piece must match its numbered position in the solution. A wrong placement costs 50 points and one life. Only that piece resets.</p>
+      <h2>Scores</h2>
+      <p>After your first correct placement, going below zero ends the run. Zero itself is safe. When the run ends, enter your name to see the local top ten. Press Enter or tap the bottom line to start another run.</p>
+      <p>Earn 100 points for each new piece of progress on a level. The first time you clear it, you also earn 50 points per remaining life.</p>
+      <h2>Keyboard</h2>
+      <dl>
+        <dt>Move</dt><dd><kbd>&larr;</kbd> <kbd>&uarr;</kbd> <kbd>&darr;</kbd> <kbd>&rarr;</kbd></dd>
+        <dt>Rotate left / right</dt><dd><kbd>Z</kbd> <kbd>X</kbd></dd>
+        <dt>Place a piece</dt><dd><kbd>Enter</kbd></dd>
+      </dl>
+      <h2>Mouse and touch</h2>
+      <p>Drag to move. Tap the left or right half of the board to rotate. Tap the next-piece area to place your piece.</p>
+      <p>The next level starts automatically after two seconds.</p>
+    </section>
+    <section id="solution" hidden>
+      <p>Place the pieces in numbered order. Practice is unscored. Press Esc or tap the back arrow to return to your game.</p>
+      <div class="solution-browser">
+        <button id="previous-solution" aria-label="Previous level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div id="diagram"></div>
+        <button id="next-solution" aria-label="Next level"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <button id="try-puzzle" class="solution-action">Try this puzzle</button>
+      <button id="back" class="solution-action">Back to instructions</button>
+    </section>
+  </dialog>
 </body>
 </html>

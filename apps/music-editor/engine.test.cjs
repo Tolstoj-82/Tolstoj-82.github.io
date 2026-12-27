@@ -346,3 +346,21 @@ test('hUGE post-game cues stop only when the game has a wrap guard and matching 
   const engine=H.detect(data);
   assert.deepEqual(songs.map((_,i)=>M.timeline(H.read(engine,i+1)).cycle),[256,0,0,0,0]);
 });
+
+test('pitch plans link shared songs, clamp transposition and reproduce every preview',()=>{
+  const bytes=fixture(),engine=M.tables(bytes);
+  const groups=M.pitchGroups(engine);
+  assert.equal(groups.length,1);
+  assert.equal(groups[0].length,17);
+  const shifts=Object.fromEntries(groups[0].map(n=>[n,-24]));
+  assert.deepEqual(M.pitchPlan(engine,{shifts}).map(c=>c[2]),[2,10,16]);
+  shifts[1]=4;
+  assert.throws(()=>M.pitchPlan(engine,{shifts}),/shift/);
+  for(const range of [2,4,9]){
+    const plan={seed:321,range};
+    const changes=M.pitchPlan(engine,plan);
+    assert.deepEqual(changes,M.pitchPlan(engine,plan));
+    assert.equal(changes.length,3);
+    for(const [,old,next] of changes)assert.ok(next!==old&&Math.abs(next-old)<=2*range);
+  }
+});

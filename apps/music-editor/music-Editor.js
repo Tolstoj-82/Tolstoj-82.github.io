@@ -879,10 +879,10 @@ function playPianoKey(code){
   updateTransport();
   return source;
 }
-function tone(c,e,params,when,seconds,preview=false,fx=null,draftPreview=preview){
+function tone(c,e,params,when,seconds,preview=false,fx=null,draftPreview=preview,previewSong=null){
   if(e.code===1)return;
   const rate=context.sampleRate;
-  const voice=song.instruments?.[e.voice];
+  const voice=(previewSong??song).instruments?.[e.voice];
   const tickRate=M.fps*(preview||!playing?1:speed);
   const pitch=e.code/2-1;
   if(song.huge&&!fx){
@@ -893,7 +893,7 @@ function tone(c,e,params,when,seconds,preview=false,fx=null,draftPreview=preview
       fx={timed:draftPreview?$('timed').checked:voice?.timed,length:params[2]&63,pitch:engine.periods[pitch],
         sweep:c===0?(params[1]>>4)&7:0,shift:params[1]&7,direction:params[1]&8?-1:1};
     }
-    if(!preview&&e.cut!=null&&e.cut<song.times[0])seconds=Math.min(seconds,e.cut/tickRate);
+    if((!preview||previewSong)&&e.cut!=null&&e.cut<(previewSong??song).times[0])seconds=Math.min(seconds,e.cut/tickRate);
   }
   if(c===2&&song.huge){
     const timed=draftPreview?$('timed').checked:voice?.timed;

@@ -53,13 +53,14 @@
       frame.contentWindow.postMessage({siteLanguage:document.documentElement.lang},location.protocol==='file:'?'*':location.origin);
       frame.contentWindow.postMessage('trep-audio',location.protocol==='file:'?'*':location.origin,[pipe.port2]);
       sync();
+      if(waiting){waiting=false;port.postMessage({prepareJoke:true});}
     });
     document.body.append(frame);
   }
 
   const joke=document.getElementById('bamboozle');
   const sequence='arrowup arrowup arrowdown arrowdown arrowleft arrowright arrowleft arrowright b a'.split(' ');
-  let keys=[],chime;
+  let keys=[],chime,waiting=false;
   function shortcut(key){
     if(!file||nav.hidden||joke.open||document.querySelector('dialog[open]'))return;
     keys.push(key);
@@ -70,8 +71,9 @@
       chime??=new AudioContext();
       chime.resume().catch(()=>{});
     }catch{}
+    if(view==='rom')show('piano');
     if(port)port.postMessage({prepareJoke:true});
-    else bamboozle();
+    else waiting=true;
   }
   window.addEventListener('keydown',e=>{
     if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,[contenteditable=true]'))shortcut(e.key.toLowerCase());
@@ -87,11 +89,10 @@
     osc.connect(gain).connect(chime.destination);
     osc.start(t);osc.stop(t+.27);
   }
-  async function bamboozle(){
+  async function bamboozle(plan){
     if(joke.open)return;
     const original=file,title=document.getElementById('bamboozle-title');
     joke.classList.remove('done');
-    joke.returnValue='';
     title.textContent='You are being bamboozled';
     joke.oncancel=e=>{if(!joke.classList.contains('done'))e.preventDefault()};
     joke.showModal();
@@ -99,27 +100,14 @@
     if(file!==original){joke.close();return;}
     try{
       const engine=GBMusicEngine.tables(workingBytes(),file.audio);
-      const changes=GBMusicEngine.randomizePitches(engine);
+      const changes=GBMusicEngine.pitchPlan(engine,plan);
+      if(!changes.length)throw Error('No changes to apply.');
       const edits=validateChanges(changes);
       if(!edits)throw Error('Some notes cannot be changed safely.');
-      const prior=edits.map(([cell])=>[cell.textContent,cell.dataset.previousValue,cell.classList.contains('edited')]);
-      commit(edits,'Randomized pitches across all songs',changes);
-      joke.onclose=()=>{
-        joke.onclose=null;
-        if(joke.returnValue==='keep'||file!==original)return;
-        edits.forEach(([cell],i)=>{
-          const [text,prev,edited]=prior[i];
-          cell.textContent=text;
-          if(prev===undefined)delete cell.dataset.previousValue;
-          else cell.dataset.previousValue=prev;
-          cell.classList.toggle('edited',edited);
-        });
-        logRomEdit('Restored original pitches');
-        port?.postMessage({applied:changes.map(([a,x,y])=>[a,y,x])});
-      };
+      commit(edits,plan.shifts?'Transposed song pitches':'Randomized notes within '+plan.range+' semitones',changes);
       title.textContent='You have been bamboozled!';
       joke.classList.add('done');
-      joke.querySelector('button:last-child').focus();
+      joke.querySelector('button').focus();
       ping();
     }catch(error){
       joke.close();
@@ -150,10 +138,10 @@
     port?.postMessage({applied:changes});
   }
 
-  async function applyAudio({data:{changes,notice,label,exported,shortcut:key,jokeReady}}){
+  async function applyAudio({data:{changes,notice,label,exported,shortcut:key,jokeReady,plan}}){
     if(key!==undefined){shortcut(key);return;}
     if(jokeReady!==undefined){
-      if(jokeReady)bamboozle();
+      if(jokeReady&&plan)bamboozle(plan);
       else editorDialog('Music Editor','Apply or discard pending changes and close open dialogs first.','OK');
       return;
     }

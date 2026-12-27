@@ -423,7 +423,42 @@ const GBMusicEngine = (() => {
     return song;
   }
   // Work on unique physical note bytes, including shared pattern rows.
-  function randomizePitches(engine,random=Math.random){
+  // Group songs sharing physical note bytes so a transpose never splits a pattern.
+  function pitchGroups(engine){
+    const groups=[],owners=new Map();
+    for(let n=1;n<=(engine.huge?.length??17);n++){
+      let song;
+      try{song=songAt(engine,n);}catch{continue;}
+      const addresses=new Set();
+      song.tracks.forEach((t,c)=>{
+        if(!engine.huge&&c===3)return;
+        for(const e of t.events)if(e.code!==1)addresses.add(engine.huge?e.at:e.offset);
+      });
+      const group={numbers:[n],addresses};
+      for(const a of addresses){
+        const other=owners.get(a);
+        if(!other||other===group)continue;
+        group.numbers.push(...other.numbers);
+        groups.splice(groups.indexOf(other),1);
+        for(const offset of other.addresses){addresses.add(offset);owners.set(offset,group);}
+      }
+      for(const a of addresses)owners.set(a,group);
+      group.numbers.sort((a,b)=>a-b);
+      groups.push(group);
+    }
+    return groups.map(g=>g.numbers);
+  }
+  function pitchPlan(engine,{shifts,range,seed}){
+    check(shifts||[2,4,9].includes(range),'Invalid pitch range.');
+    if(shifts)for(const group of pitchGroups(engine)){
+      const value=shifts[group[0]];
+      check(Number.isInteger(value)&&Math.abs(value)<=24&&group.every(n=>shifts[n]===value),'Invalid song shift.');
+    }
+    // Replay the preview exactly when TREP validates the working bank.
+    let state=seed>>>0;
+    return randomizePitches(engine,()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296),range,shifts);
+  }
+  function randomizePitches(engine,random=Math.random,range=5,shifts=null){
     const seen=new Map(),songs=[];
     const count=engine.huge?.length??17;
     for(let n=1;n<=count;n++){
@@ -437,14 +472,20 @@ const GBMusicEngine = (() => {
           const at=engine.huge?event.at:event.offset;
           if(seen.has(at))continue;
           const pitch=keyCode(event.code)/2-1;
-          const lo=Math.max(0,pitch-5),hi=Math.min(71,pitch+5);
+          if(shifts){
+            if(!shifts[n])continue;
+            const next=Math.min(71,Math.max(0,pitch+shifts[n]));
+            if(next!==pitch)seen.set(at,engine.huge?next:2*(next+1));
+            continue;
+          }
+          const lo=Math.max(0,pitch-range),hi=Math.min(71,pitch+range);
           let next=lo+Math.floor(random()*(hi-lo));
           if(next>=pitch)next++;
           seen.set(at,engine.huge?next:2*(next+1));
         }
       });
     }
-    check(seen.size,'No editable pitches found.');
+    if(!shifts)check(seen.size,'No editable pitches found.');
     const data=Uint8Array.from(engine.data);
     const changes=Array.from(seen,([at,v])=>{
       address(at);
@@ -454,6 +495,6 @@ const GBMusicEngine = (() => {
     for(const n of songs)songAt({...engine,data},n);
     return changes;
   }
-  return {randomizePitches,empty,relocateTrack,scaledTimes,timingPatch,timeline,names,fps,hex,tables,noiseHit,noiseGenerator,keyCode,pitch,songTitle,songAt,decode,encode,parse};
+  return {pitchGroups,pitchPlan,randomizePitches,empty,relocateTrack,scaledTimes,timingPatch,timeline,names,fps,hex,tables,noiseHit,noiseGenerator,keyCode,pitch,songTitle,songAt,decode,encode,parse};
 })();
 if(typeof module!=='undefined')module.exports=GBMusicEngine;

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
 <title>GB ASM Music Editor</title>
-<link rel="stylesheet" href="music-Editor.css?v=20261227-11">
+<link rel="stylesheet" href="music-Editor.css?v=20261227-12">
 <link rel="stylesheet" href="../trep/assembly.css">
 <link rel="stylesheet" href="../../assets/styles/tooltips.css">
 <script defer src="../../assets/scripts/tooltips.js"></script>
@@ -161,6 +161,26 @@
   </div>
   </div>
 </main>
+<dialog id="pitch-lab" aria-labelledby="lab-title">
+  <h2 id="lab-title">Bamboozle</h2>
+  <div class="lab-tabs">
+    <button id="lab-shift" aria-pressed="true">Transpose</button>
+    <button id="lab-weird" aria-pressed="false">Random notes</button>
+  </div>
+  <div class="lab-controls">
+    <select id="lab-mode" aria-label="Transpose mode">
+      <option value="same">Same for all songs</option><option value="each">Choose individually</option><option value="random">All random</option>
+    </select>
+    <select id="lab-range" aria-label="Random note range" hidden>
+      <option value="2">Just a little (&#177;2)</option><option value="4">Funny (&#177;4)</option><option value="9">Crazy (&#177;9)</option>
+    </select>
+    <div id="lab-global"></div>
+    <button id="lab-shuffle" hidden>Shuffle again</button>
+  </div>
+  <div class="lab-list-head"><button id="lab-all">Play all</button><span>Semitones</span></div>
+  <div id="lab-songs"></div>
+  <div class="buttons lab-footer"><button id="lab-cancel">Cancel</button><button id="lab-apply" class="primary">Apply to ROM</button></div>
+</dialog>
 <dialog id="instrument" aria-labelledby="instrument-title">
   <div class="sound-heading">
     <h2 id="instrument-title">Channel sound</h2>
@@ -219,14 +239,15 @@
 </dialog>
 <script src="audio-layout.js?v=20261227-1"></script>
 <script src="huge.js?v=4"></script>
-<script src="engine.js?v=14"></script>
+<script src="engine.js?v=15"></script>
 <script src="piano-roll.js?v=20261227-9"></script>
 <script src="../trep/editor-dialog.js?v=3"></script>
-<script src="music-Editor.js?v=20261227-11"></script>
+<script src="music-Editor.js?v=20261227-12"></script>
 <script src="rom-effects.js?v=20261227-11"></script>
 <script src="../trep/assembly.js"></script>
 <script src="effects.js?v=20261227-11"></script>
 <script src="session.js?v=20261227-11"></script>
 <script src="trep-patches.js?v=20261227-1"></script>
-<script src="trep-view.js?v=20261227-11"></script>
+<script src="pitch-lab.js"></script>
+<script src="trep-view.js?v=20261227-12"></script>
 </html>

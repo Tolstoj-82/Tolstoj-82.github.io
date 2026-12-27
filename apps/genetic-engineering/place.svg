@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 80">
+  <rect width="112" height="80" rx="8" fill="#040d0a"/>
+  <defs><g id="cell" fill="#00ff00"><rect x="1" y="1" width="5" height="12"/><rect x="8" y="1" width="5" height="12"/></g></defs>
+  <use href="#cell" x="35" y="47"/>
+  <use href="#cell" x="49" y="47"/>
+  <use href="#cell" x="63" y="47"/>
+  <use href="#cell" x="49" y="61"/>
+  <path d="M56 10V32 M49 25L56 32L63 25" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path stroke="#00ff00" stroke-width="3" d="M28 54h3m50 0h3M28 68h3m11 0h3m25 0h3m11 0h3"/>
+</svg>

@@ -532,3 +532,28 @@ button.roll-note.resizing{cursor:ew-resize;z-index:2}
 }
 #roll-sheet:not(.erasing) .roll-note:not(.rest,.repeat-note,[data-instrument],[data-sound]):hover{filter:brightness(1.14)}
 #roll-sheet.erasing .roll-note:not(.rest):hover{background:#ac3050}
+
+#pitch-lab{width:min(540px,95vw);max-height:92dvh;padding:20px}
+#pitch-lab[open]{display:flex;flex-direction:column;gap:12px}
+#pitch-lab h2{margin:0}
+.lab-tabs,.lab-controls,.lab-list-head,.lab-row,.pitch-wheel{display:flex;align-items:center;gap:8px}
+.lab-tabs{background:#edf4fa;padding:4px;border-radius:12px}
+.lab-tabs button{flex:1;background:transparent;border:none;font-weight:600}
+.lab-tabs button[aria-pressed=true]{background:#215e99;color:white}
+.lab-controls,.lab-list-head{justify-content:space-between;flex-wrap:wrap}
+.lab-controls{min-height:52px}
+.lab-list-head{font-size:14px;color:#52667b}
+#lab-songs{min-height:60px;overflow:auto;overscroll-behavior:contain}
+.lab-row{padding:7px 4px;border-top:1px solid #d9e3ef;min-height:55px}
+.lab-row strong{margin-right:auto;overflow-wrap:anywhere;font-size:15px}
+.lab-row output,.pitch-wheel output{min-width:35px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600;color:#215e99}
+.lab-play{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:50%;background:#edf5ff;color:#215e99}
+.lab-play[aria-pressed=true],#lab-all[aria-pressed=true]{color:white;background:#215e99}
+.lab-footer{justify-content:flex-end}
+.pitch-wheel{flex:none}
+.pitch-wheel input{width:44px;height:44px;margin:0;appearance:none;border:1px solid #9eb7d0;border-radius:50%;padding:0;cursor:ns-resize;touch-action:none;
+background:radial-gradient(circle at 50% 18%,white 2px,transparent 3px),radial-gradient(circle,#215e99 61%,#e3eef8 62%);transform:rotate(var(--angle))}
+.pitch-wheel input::-webkit-slider-thumb{appearance:none;opacity:0}
+.pitch-wheel input::-moz-range-thumb{opacity:0}
+.pitch-wheel input::-moz-range-track{background:transparent}
+@media(max-width:480px){#pitch-lab{padding:14px;gap:8px}#pitch-lab button,#pitch-lab select{font-size:14px}.lab-row strong{font-size:13px}}
