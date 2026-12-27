@@ -383,7 +383,7 @@ body {
 }
 
 .playerPanel[data-player="0"] {
-  --player-panel-color: #75b9f0;
+  --player-panel-color: var(--app-accent, #75b9f0);
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.24)),
     var(--player-panel-color);

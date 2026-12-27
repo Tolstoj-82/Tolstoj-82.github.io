@@ -78,8 +78,8 @@ function setupLanguage(){
     try{localStorage.setItem('clay-lang',lang)}catch{}
   }
   let lang='de';
-  try{if(localStorage.getItem('clay-lang')==='en')lang='en'}catch{}
-  $('language').onclick=e=>{if(e.target.dataset.language)change(e.target.dataset.language)};
+  try{if((localStorage.getItem("tolstoj.language") || localStorage.getItem('clay-lang'))==='en')lang='en'}catch{}
+  $('language').onclick=e=>{if(e.target.dataset.language){change(e.target.dataset.language);try{localStorage.setItem('tolstoj.language',e.target.dataset.language)}catch{}}};
   change(lang);
 }
 const $ = id => document.getElementById(id),

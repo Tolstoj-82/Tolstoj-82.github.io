@@ -100,10 +100,15 @@ const GBMusicEngine = (() => {
   // Integrate all noise-clock transitions within each audio sample.
   // Taking only the last bit aliases the high-rate percussion presets.
   function noiseGenerator(poly,rate){
-    const shift=poly>>4;
-    const ticks=524288/((poly&7)||.5)/2**(shift+1)/rate;
+    let shift,ticks;
+    function configure(value){
+      poly=value;shift=value>>4;
+      ticks=524288/((value&7)||.5)/2**(shift+1)/rate;
+    }
+    configure(poly);
     let bits=0x7fff,remaining=1;
-    return ()=>{
+    return (value=poly)=>{
+      if(value!==poly)configure(value);
       if(shift>=14)return 0;
       let sum=0,left=ticks;
       while(left>0){
@@ -417,6 +422,38 @@ const GBMusicEngine = (() => {
     check(song.tracks[channel].events.length,'No notes in this section.');
     return song;
   }
-  return {empty,relocateTrack,scaledTimes,timingPatch,timeline,names,fps,hex,tables,noiseHit,noiseGenerator,keyCode,pitch,songTitle,songAt,decode,encode,parse};
+  // Work on unique physical note bytes, including shared pattern rows.
+  function randomizePitches(engine,random=Math.random){
+    const seen=new Map(),songs=[];
+    const count=engine.huge?.length??17;
+    for(let n=1;n<=count;n++){
+      let song;
+      try{song=songAt(engine,n);}catch{continue;}
+      songs.push(n);
+      song.tracks.forEach((track,c)=>{
+        if(!engine.huge&&c===3)return; // Classic drum IDs are not pitches.
+        for(const event of track.events){
+          if(event.code===1)continue;
+          const at=engine.huge?event.at:event.offset;
+          if(seen.has(at))continue;
+          const pitch=keyCode(event.code)/2-1;
+          const lo=Math.max(0,pitch-5),hi=Math.min(71,pitch+5);
+          let next=lo+Math.floor(random()*(hi-lo));
+          if(next>=pitch)next++;
+          seen.set(at,engine.huge?next:2*(next+1));
+        }
+      });
+    }
+    check(seen.size,'No editable pitches found.');
+    const data=Uint8Array.from(engine.data);
+    const changes=Array.from(seen,([at,v])=>{
+      address(at);
+      data[at]=v;
+      return [at,engine.data[at],v];
+    });
+    for(const n of songs)songAt({...engine,data},n);
+    return changes;
+  }
+  return {randomizePitches,empty,relocateTrack,scaledTimes,timingPatch,timeline,names,fps,hex,tables,noiseHit,noiseGenerator,keyCode,pitch,songTitle,songAt,decode,encode,parse};
 })();
 if(typeof module!=='undefined')module.exports=GBMusicEngine;

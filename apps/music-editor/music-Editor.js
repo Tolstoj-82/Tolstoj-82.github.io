@@ -5,9 +5,11 @@ let engine=null, song=M.empty(), channel=0, row=0, dirty=false;
 let context, timer, startTime, playing=false, voices=[], buses=[], speed=1;
 const cells=[], mix=[];
 function message(text,error=false){
-  const output=$('fx-dialog').open?$('fx-status'):$('status');
-  output.textContent=text;
-  output.classList.toggle('error',error);
+  notifyEditor(text,error);
+}
+function storageWarning(text){
+  $('status').textContent=text;
+  $('status').classList.add('error');
 }
 function report(e){message(e.message,true);}
 function initial(c){
@@ -111,7 +113,11 @@ function inspector(){
   for(const id of ['delete','loop','audition','insert'])$(id).disabled=!e;
   $('target').value=channel;
 }
-function select(c,i){
+// Selection is per track. Rendering and switching channels must not reset it.
+const keySounds=new WeakMap();
+function select(c,i,remember=true){
+  const track=song.tracks[c],event=track.events[i];
+  if(remember&&event&&event.code!==1)keySounds.set(track,{event});
   cells[row]?.[channel]?.removeAttribute('aria-pressed');
   channel=c;row=i;
   refreshMix();
@@ -138,7 +144,7 @@ function render(){
     frag.append(tr);
   }
   body.replaceChildren(frag);
-  select(channel,Math.min(row,current().events.length));
+  select(channel,Math.min(row,current().events.length),false);
   roll.draw();
   $('save').dispatchEvent(new Event('songrender'));
 }
@@ -227,6 +233,7 @@ function replace(s,c,detect=true){
     $('speed').value=1;
     syncTempo();
   }
+  if(s.huge||song.huge)$('repeat').checked=s.tracks.some(t=>t.loop!=null);
   song=s;dirty=false;
   channel=c??Math.max(0,s.tracks.findIndex(track=>firstNote(track)>=0));
   row=Math.max(0,firstNote(current()));
@@ -275,7 +282,7 @@ function drawSound(c,bytes,step=null,data=null){
     const level=step?[0,1,.5,.25][(bytes[2]>>5)&3]:1;
     for(let i=0;i<32;i++){
       const b=data?data[i>>1]:engine?.data[address+(i>>1)];
-      const sample=b===undefined?1-4*Math.abs(i/32-.5):((i&1?b&15:b>>4)-7.5)/7.5;
+        const sample=b===undefined?1-4*Math.abs(i/32-.5):((i&1?b&15:b>>4)-7.5)/7.5;
       path+=(i?'V':'M0 ')+(50-46*sample*level)+'h12.5';
     }
   }else{
@@ -322,7 +329,7 @@ function compiledSong(){
   return {...song,tracks:song.tracks.map(soundTrack)};
 }
 $('note-sound').onclick=()=>openSound(channel,true);
-function openSound(c,notesOnly=false){
+function openSound(c,notesOnly=false,selectedVoice=null){
   stop();
   const track=song.tracks[c],events=track.events;
   const scope=$('scope'),params=$('params');
@@ -338,13 +345,45 @@ function openSound(c,notesOnly=false){
   $('advanced').open=false;
   $('wave-controls').hidden=c!==2;
   $('pulse-controls').hidden=c===2;
+  duty.hidden=duty.previousElementSibling.hidden=c===3;
+  $('noise-width-label').hidden=c!==3;
+  $('noise-width').onchange=()=>{bytes[2]=(bytes[2]&127)|+$('noise-width').value;syncControls();};
   let bytes;
-  const testPitch=$('test-pitch');
-  testPitch.replaceChildren(new Option('From sequence',''));
-  for(const code of noteCodes(0).slice(1)){
-    const name=sound(0,code);
-    if(/^C[3-8]$/.test(name))testPitch.add(new Option(name,code));
+  const keys=$('sample-keys'),octave=$('sample-octave');
+  const firstOctave=Math.floor((engine?.base??36)/12)-1;
+  const counts=Array(6).fill(0);
+  for(const event of events){
+    if(event.code!==1)counts[Math.floor((M.keyCode(event.code)-2)/24)]++;
   }
+  octave.replaceChildren(...counts.map((_,i)=>new Option(firstOctave+i,i)));
+  const common=Math.max(...counts);
+  octave.value=common?counts.indexOf(common):4-firstOctave;
+  const previewCode=i=>2*(12*Number(octave.value)+i+1);
+  function drawKeys(){
+    keys.replaceChildren();
+    let white=0;
+    for(let i=0;i<12;i++){
+      const key=document.createElement('button');
+      key.type='button';
+      key.setAttribute('aria-label',sound(0,previewCode(i)));
+      const sharp=[1,3,6,8,10].includes(i);
+      key.className=sharp?'sharp':'natural';
+      key.style.left=(100*white/7)+'%';
+      if(!sharp)white++;
+      if(!i)key.textContent=key.getAttribute('aria-label');
+      key.onpointerdown=event=>{
+        if(event.button!==0)return;
+        key.setPointerCapture(event.pointerId);
+        key.classList.add('pressed');
+        playSample(i);
+      };
+      key.onlostpointercapture=()=>key.classList.remove('pressed');
+      key.onclick=event=>{if(!event.detail)playSample(i);};
+      keys.append(key);
+    }
+  }
+  octave.onchange=drawKeys;
+  drawKeys();
   let waveLength=0;
   const hexInput=$('wave-hex');
   const showWave=data=>{hexInput.value=Array.from(data??[],v=>M.hex(v).slice(1)).join('');hexInput.setCustomValidity('');};
@@ -400,6 +439,7 @@ function openSound(c,notesOnly=false){
       const trial={...track,events:events.map((e,i)=>picked.has(i)?{...e,noteSound:String(bytes)===String(bases[i])?null:bytes}:e)};
       $('sound-export').hidden=soundTrack(trial,c).events.every((e,i)=>e.prefix.length===events[i].prefix.length);
     }
+    if(c===3)$('noise-width').value=bytes[2]&128;
     drawSound(c,bytes,null,c===2?samples():null);
     $('length-limit').value=c===2?waveLength:bytes[2]&63;
     $('length-ms').value=Math.round(((c===2?256:64)-Number($('length-limit').value))*1000/256)+' ms';
@@ -457,7 +497,7 @@ function openSound(c,notesOnly=false){
     if(!pool.length)return message('No instruments assigned to this channel.',true);
     $('scope-label').hidden=false;
     scope.replaceChildren(...pool.map(([a,v])=>new Option('Shared instrument '+v.id,a)));
-    const active=events[indices[0]??row]?.voice||events.find(e=>e.voice)?.voice;
+    const active=selectedVoice||(!notesOnly&&keySounds.get(track)?.voice)||events[indices[0]??row]?.voice||events.find(e=>e.voice)?.voice;
     if(pool.some(([a])=>+a===active))scope.value=active;
     if(c===2){
       waves.clear();
@@ -527,6 +567,8 @@ function openSound(c,notesOnly=false){
     }
     if(c===2){
       for(const [addr,name] of waves)choice(name,()=>[addr&255,addr>>8,32],'wave');
+    }else if(c===3){
+      for(const [a,v] of pool)choice('Instrument '+v.id,()=>v.params.slice(),'noise');
     }else presets.forEach(([name,env,width])=>{
       choice(name,()=>[env,bytes[1],(bytes[2]&63)|(width<<6)],dutyNames[width]+' '+widths[width]+'%'+' '+(env&7?env&8?'swell':'fade':'steady'));
     });
@@ -545,21 +587,19 @@ function openSound(c,notesOnly=false){
   search.value='';
   search.oninput=browse;
   browse();
-  const preview=$('preview-sound');
-  preview.onclick=()=>sources.size?stop():playSample();
-  function playSample(){
+  function playSample(key=0){
     if(!valid())return;
     stop();
     try{
       audio();
-      const start=indices[0]??(Number(scope.value)||0);
-      const note=+$("test-pitch").value?{code:+$("test-pitch").value}:events.slice(start).find(e=>e.code!==1)??{code:50};
+      const note={code:previewCode(key)};
       const fx=c===2?{wave:samples()}:null;
       tone(c,{...note,voice:+scope.value},bytes,context.currentTime,1.25,true,fx);
       updateTransport();
     }catch(e){report(e);}
   };
   function setNotes(value){
+    if(!value)keySounds.set(track,{event:events[indices[0]]});
     for(const i of indices){
       if(value && String(value)!==String(bases[i]))events[i].noteSound=value.slice();
       else delete events[i].noteSound;
@@ -570,9 +610,11 @@ function openSound(c,notesOnly=false){
   $('inherit-sound').onclick=()=>setNotes(null);
   $('apply-params').onclick=()=>{
     if(!valid())return;
+    keySounds.set(track,song.huge?{voice:+scope.value}:{params:bytes.slice()});
     if(Object.keys(draft).length)song.waveEdits=draft;
     if(song.huge){
       const v=song.instruments[scope.value];
+      if(c===3)bytes[2]=(bytes[2]&191)|($('timed').checked?64:0);
       v.params=bytes;if(c===2)v.length=waveLength;v.timed=$('timed').checked;
       if(notesOnly)for(const i of indices)events[i].voice=+scope.value;
       $('instrument').close();changed();return;
@@ -672,7 +714,7 @@ $('rom').onchange=async()=>{
     if(!await canLeaveSong())return;
     const count=loadRom(next,file.name);
 
-    if(!count){replace(M.empty());$('fx-mode').click();message('No compatible songs. Sound effects loaded.');return;}
+    if(!count){replace(M.empty());$('fx-mode').click();message('No compatible songs. Sound fx loaded.');return;}
     replace(M.songAt(engine,romSong));
     message(next.huge?count+' hUGE songs loaded.':count+' of 17 songs readable.');
   }catch(e){report(e);}
@@ -722,14 +764,14 @@ function exportSong(save){
   }catch(error){return report(error);}
   if(!save){source.value=text;message('Assembly updated from the grid.');return;}
   downloadAssembly('EditorSong',text);
-  cleanSong=checkpoint.data;dirty=false;message('Exported EditorSong'+$('extension').value+'.');
+  cleanSong=checkpoint.data;dirty=false;
 }
 function downloadAssembly(name,text){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
   a.download=name+$('extension').value;
   window.dispatchEvent(new CustomEvent('assemblydownload',{detail:a.download}));
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  a.click();message('Exported '+a.download+'.');setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 
 }
 $('export').onclick=()=>exportSong(false);
@@ -763,7 +805,7 @@ function addChannel(c,title,enabled,level){
     return b;
   }
   const pick=button(title,'Edit',()=>{
-    select(c,Math.max(0,firstNote(song.tracks[c])));
+    select(c,Math.max(0,firstNote(song.tracks[c])),false);
     if(!$('roll').hidden){roll.draw();roll.center();}
   });
   const shapes=[
@@ -819,29 +861,52 @@ function audio(){
   if(context.state!=='running')context.resume().catch(report);
 }
 const sources=new Set();
-function tone(c,e,params,when,seconds,preview=false,fx=null){
+function playPianoKey(code){
+  const track=current(),saved=keySounds.get(track);
+  let index=track.events.indexOf(saved?.event);
+  if(index<0||track.events[index].code===1)index=firstNote(track);
+  const event=track.events[index];
+  const note={code,voice:saved?.voice||event?.voice};
+  assignVoice(channel,note);
+  let params=track.defaults??initial(channel);
+  if(song.huge)params=song.instruments[note.voice]?.params??params;
+  else{
+    for(let i=0;i<=index;i++)params=instrument(track.events[i],params);
+    params=saved?.params??event?.noteSound??params;
+  }
+  audio();
+  const source=tone(channel,note,params,context.currentTime,2,true,null,false);
+  updateTransport();
+  return source;
+}
+function tone(c,e,params,when,seconds,preview=false,fx=null,draftPreview=preview){
   if(e.code===1)return;
   const rate=context.sampleRate;
   const voice=song.instruments?.[e.voice];
+  const tickRate=M.fps*(preview||!playing?1:speed);
+  const pitch=e.code/2-1;
   if(song.huge&&!fx){
-    const hz=engine.hz[e.code/2-1];
     if(c===3){
-      const pitch=e.code/2-1;
-      fx={env:params[0]??0,poly:Math.max(0,Math.min(13,13-Math.floor(pitch/4)))*16+((params[2]&128)>>4)+(3-pitch%4)};
+      fx={env:params[0]??0,poly:HugeDriver.noiseRegister(pitch,params[2]),
+        timed:draftPreview?$("timed").checked:!!(params[2]&64),length:params[2]&63};
     }else if(c<2){
-      fx={timed:preview?$('timed').checked:voice?.timed,length:params[2]&63,pitch:Math.round(2048-131072/hz),
+      fx={timed:draftPreview?$('timed').checked:voice?.timed,length:params[2]&63,pitch:engine.periods[pitch],
         sweep:c===0?(params[1]>>4)&7:0,shift:params[1]&7,direction:params[1]&8?-1:1};
     }
-    if(e.cut!==null&&e.cut!==undefined)seconds=Math.min(seconds,Math.max(1,e.cut)/M.fps/speed);
+    if(!preview&&e.cut!=null&&e.cut<song.times[0])seconds=Math.min(seconds,e.cut/tickRate);
   }
   if(c===2&&song.huge){
-    const timed=preview?$('timed').checked:voice?.timed;
-    if(timed)seconds=Math.min(seconds,(256-(preview?+$('length-limit').value:voice.length))/256);
+    const timed=draftPreview?$('timed').checked:voice?.timed;
+    if(timed)seconds=Math.min(seconds,(256-(draftPreview?+$('length-limit').value:voice.length))/256);
   }
   const noise=c===3?(fx??M.noiseHit(e.code,engine)):null;
   if(fx?.timed)seconds=Math.min(seconds,((c===2?256:64)-fx.length)/256);
   if(noise)seconds=Math.min(seconds,noise.limit??Infinity);
+  if(seconds<=0)return;
   const nextNoise=noise&&M.noiseGenerator(noise.poly,rate);
+  let poly=noise?.poly;
+  const ticks=song.huge?HugeDriver.instrumentTicks(engine,e.voice,c,pitch,Math.ceil(seconds*tickRate)):[];
+  let nextTick=0;
   const buffer=context.createBuffer(1,Math.ceil(rate*seconds),rate);
   const samples=buffer.getChannelData(0);
   let freq=fx?.frequency ?? (c===3?0:engine?.hz[e.code/2-1]??(440*2**((36+e.code/2-1-69)/12)));
@@ -859,24 +924,52 @@ function tone(c,e,params,when,seconds,preview=false,fx=null){
   let sweepIndex=0,periodValue=fx?.pitch;
   const sweepOverflow=()=>fx?.direction===1 && fx.shift && periodValue+(periodValue>>fx.shift)>2047;
   if(sweepOverflow())return;
+  // Integrate pulse edges and wave RAM transitions across a sample.
+  // hUGE wave level is a digital right shift before the DAC.
+  const level=(params[2]>>5)&3;
+  const waveTable=c===2&&song.huge&&wave?.length===16?Array.from({length:32},(_,i)=>{
+    const b=wave[i>>1],n=i&1?b&15:b>>4;
+    const shift=level-1;
+    return level?((n>>shift)-(15>>shift)/2)/7.5:0;
+  }):null;
   const vol=env>>4,period=env&7;
   for(let i=0;i<samples.length;i++){
     const t=i/rate;
+    if(nextTick<ticks.length&&t*tickRate>=nextTick){
+      const change=ticks[nextTick++];
+      if(change.cut)break;
+      if(change.poly!==undefined)poly=change.poly;
+      if(change.period!==undefined){
+        periodValue=change.period;
+        freq=131072/(2048-periodValue);
+      }
+    }
     let value;
     if(c===2){
       if(fx?.delta){
         const index=Math.min(fx.delta.length-1,Math.floor(t*M.fps));
         freq=131072/(2048-((fx.pitch&0x700)|((fx.pitch+fx.delta[index])&255)));
       }
-      const k=Math.floor(phase*32),b=wave?.[k>>1];
+      if(waveTable){
+        let left=16*freq/rate,pos=phase*32,sum=0;
+        while(left>0){
+          const span=Math.min(left,Math.floor(pos)+1-pos);
+          sum+=span*waveTable[Math.floor(pos)&31];
+          pos+=span;
+          left-=span;
+        }
+        value=sum/(16*freq/rate);
+      }else{
+        const k=Math.floor(phase*32),b=wave?.[k>>1];
       const sample=b===undefined?1-4*Math.abs(phase-.5):((k&1?b&15:b>>4)-7.5)/7.5;
-      value=sample*[0,1,.5,.25][(params[2]>>5)&3];
-      phase=(phase+freq/((song.huge?1:2)*rate))%1;
+        value=sample*[0,1,.5,.25][level];
+      }
+      phase=(phase+freq/(2*rate))%1;
     }else{
       const steps=period?Math.floor(t*64/period):0;
       const gain=Math.max(0,Math.min(15,vol+(env&8?steps:-steps)))/15;
       if(c===3){
-        value=nextNoise()*gain;
+        value=nextNoise(poly)*gain;
       }else{
         if(fx?.sweep && fx.shift && t*128>=fx.sweep*(sweepIndex+1)){
           sweepIndex++;
@@ -884,8 +977,12 @@ function tone(c,e,params,when,seconds,preview=false,fx=null){
           if(periodValue>2047||sweepOverflow())break;
           freq=131072/(2048-periodValue);
         }
-        value=((phase<duty?1:0)-duty)*1.6*gain;
-        phase=(phase+freq/rate)%1;
+        const width=freq/rate,end=phase+width;
+        const high=song.huge
+          ? (Math.max(0,Math.min(end,duty)-phase)+Math.max(0,Math.min(end-1,duty)))/width
+          : Number(phase<duty);
+        value=(high-duty)*(song.huge?2:1.6)*gain;
+        phase=end%1;
       }
     }
     samples[i]=.15*value*Math.min(1,i/32,(samples.length-i)/64);
@@ -898,7 +995,7 @@ function tone(c,e,params,when,seconds,preview=false,fx=null){
 }
 function updateTransport(){
   const active=playing||sources.size>0;
-  for(const button of [$('play-section'),$('fx-play'),$('preview-sound')]){
+  for(const button of [$('play-section'),$('fx-play')]){
     button.title=active?'Stop':'Play';
     button.setAttribute('aria-label',button.title);
     button.querySelector('path').setAttribute('d',active?'M3 3H17V17H3Z':'M5 2L18 10L5 18Z');
@@ -933,8 +1030,22 @@ function schedule(held=false){
       const e=v.track.events[v.i];
       v.params=instrument(e,v.params);
       const seconds=duration(e)/M.fps/speed;
-      if(v.next+seconds>now){
-        tone(c,e,e.noteSound??v.params,v.next,seconds);
+      // Empty tracker rows sustain the last trigger. A note cut can be
+      // attached to an otherwise empty row, including at a pattern boundary.
+      let ringing=seconds;
+      if(song.huge&&e.code!==1){
+        for(let j=v.i+1;j<v.track.events.length;j++){
+          const rest=v.track.events[j];
+          if(rest.code!==1)break;
+          if(rest.cut!=null&&rest.cut<song.times[0]){
+            ringing+=rest.cut/(M.fps*speed);
+            break;
+          }
+          ringing+=duration(rest)/(M.fps*speed);
+        }
+      }
+      if(v.next+ringing>now){
+        tone(c,e,e.noteSound??v.params,v.next,ringing);
         v.pending.push({time:v.next,index:v.i});
       }
       v.next+=seconds;
@@ -962,14 +1073,14 @@ function play(frame=roll.start,held=false){
     const length=timeline.length/rate;
     if(frame>=timeline.length)frame=0;
     startTime=context.currentTime+(held ? .01 : .04)-frame/rate;
-    const repeat=!held&&$('repeat').checked&&timeline.cycle>0;
+    const repeat=!held&&$('repeat').checked&&(timeline.cycle>0||song.huge);
     voices=song.tracks.map((track,c)=>{
       const {period,end,intro}=timeline.tracks[c];
       const skip=period&&frame>=end?Math.floor((frame-intro)/period)*period:0;
       let params=initial(c);
       if(skip)for(const e of track.events)params=instrument(e,params);
       return {
-        track,i:0,next:end?startTime+skip/rate:Infinity,params,pending:[],
+        track:repeat&&song.huge&&track.loop===null?{...track,loop:0}:track,i:0,next:end?startTime+skip/rate:Infinity,params,pending:[],
         limit:repeat?Infinity:startTime+length,
         end:repeat?Infinity:startTime+length
       };

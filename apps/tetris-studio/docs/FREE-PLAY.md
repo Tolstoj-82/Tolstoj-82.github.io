@@ -118,7 +118,7 @@ Each image has two boards: the original stack with current and next pieces, and 
 
 The post-game review uses the recorded stack, current and next pieces, level and actual landing. Rewind failures are retained as raw records for later review, without running mistake analysis during play. Repeated identical mistakes are grouped with an attempt count.
 
-The gallery provides local PNG and SVG downloads for each case. Keep checkboxes select entries for puzzle collections. Images include the bundled Outfit font; the SVG is self-contained and embeds seamless ROM-textured PNG boards. The image-font.js asset is generated from assets/fonts/Outfit-Variable.ttf under the same SIL Open Font License. PNG export rasterizes that local SVG in the browser, without a network service. Images are generated on review/download, not on the gameplay frame.
+The gallery provides local PNG and SVG downloads for each case. Keep checkboxes select entries for puzzle collections. Images include the bundled Outfit font; the SVG is self-contained and embeds seamless ROM-textured PNG boards. The image-font.js asset is generated from ../../assets/fonts/Outfit-Variable.ttf under the same SIL Open Font License. PNG export rasterizes that local SVG in the browser, without a network service. Images are generated on review/download, not on the gameplay frame.
 
 The collection is held in memory for this page session, across game restarts and course navigation. It does not write situations or use browser storage. Download images before reloading if you want to keep them. Clear collection discards entries and queued analysis; it does not affect the active stack. Starting a new game releases the previous game history.
 

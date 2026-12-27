@@ -9,17 +9,22 @@
   <link rel="stylesheet" href="assets/styles/general.css">
   <link rel="stylesheet" href="assets/styles/grid.css">
   <link rel="stylesheet" href="assets/styles/components.css">
+  <link rel="stylesheet" href="assets/styles/app-tokens.css">
   <link rel="stylesheet" href="assets/styles/design-system.css">
   <script defer src="assets/data/games-fallback.js"></script>
   <script defer src="assets/scripts/game-directory.js"></script>
   <script defer src="assets/scripts/design-system.js"></script>
   <link rel="stylesheet" href="assets/styles/tooltips.css">
   <script defer src="assets/scripts/tooltips.js"></script>
+<link rel="stylesheet" href="assets/styles/site-language.css">
+<script defer src="assets/scripts/site-language.js"></script>
+<link rel="stylesheet" href="assets/styles/dialog-close.css">
+<script defer src="assets/scripts/dialog-close.js"></script>
 </head>
 <body class="guide" id="top">
   <a class="skip" href="#guide-main">Skip to examples</a>
-  <header class="mast"><div>
-    <a class="brand" href="index.html"><img src="favicon-32x32.png" alt="" width="32" height="32"> Tolstoj’s Workbench</a>
+  <header class="mast"><div class="mast-inner">
+    <a class="brand" aria-label="Tolstoj's Workbench" href="index.html"><img src="favicon-32x32.png" alt="" width="32" height="32"> Tolstoj’s Workbench</a>
     <a href="index.html">← Back to site</a>
   </div></header>
   <div class="guide-layout">
@@ -30,7 +35,7 @@
       <a href="#actions">Buttons &amp; links</a><a href="#forms">Form controls</a>
       <a href="#navigation">Navigation</a><a href="#cards">Cards &amp; filters</a>
       <a href="#feedback">Status &amp; dialogs</a>
-      <b>Reference</b><a href="#usage">Using the system</a>
+      <b>Reference</b><a href="#apps">Apps</a><a href="#usage">Using the system</a>
     </nav>
     <main id="guide-main">
       <div class="intro">
@@ -132,7 +137,7 @@
       </section>
       <section id="feedback">
         <h2>Status &amp; dialogs</h2>
-        <div class="sheet"><h3>Tool status &amp; devices</h3><div class="card-labels sample">
+        <div class="sheet"><h3>Tool status &amp; devices</h3><div class="card-labels">
           <span class="game-label" data-label="Final">Final</span>
           <span class="game-label" data-label="Working">Working</span>
           <span class="game-label" data-label="Beta">Beta</span>
@@ -142,6 +147,13 @@
         </div>
         <div class="wb-notice">This is a private draft. Playtesting is still pending.</div>
         <div class="row"><button type="button" class="wb-button" data-open>Open dialog</button><span>Press Escape to dismiss.</span></div></div>
+      </section>
+      <section id="apps">
+        <h2>Apps</h2>
+        <div class="sheet">
+          <div id="app-tabs" role="tablist" aria-label="App design systems"></div>
+          <div id="app-panels"></div>
+        </div>
       </section>
       <section id="usage">
         <h2>Using the system</h2>

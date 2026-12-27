@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'..')),out=path.resolve(process.argv[3]||path.join(root,'downloads/adjustment-cards')),C=require(path.join(root,'js/core')),J=require(path.join(root,'js/mistake-journal')),Q=require(path.join(root,'js/puzzles')),library=require(path.join(root,'js/situations'));
-const sandbox={TetrisCore:C};vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(root,'js/course.js'),'utf8'),sandbox);const course=sandbox.TetrisCourse,shades=[[166,183,121],[130,149,96],[83,108,62],[38,53,30]],colors=[null,[224,68,68],[53,163,92]],font=fs.readFileSync(path.join(root,'assets/fonts/Outfit-Variable.ttf')).toString('base64'),jobs=[];
+const sandbox={TetrisCore:C};vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(root,'js/course.js'),'utf8'),sandbox);const course=sandbox.TetrisCourse,shades=[[166,183,121],[130,149,96],[83,108,62],[38,53,30]],colors=[null,[224,68,68],[53,163,92]],font=fs.readFileSync(path.join(root,'../../assets/fonts/Outfit-Variable.ttf')).toString('base64'),jobs=[];
 const jobsPath=path.join(root,'.work','exports','adjustment-cards','render-jobs.json');fs.mkdirSync(path.dirname(jobsPath),{recursive:true});
 const previousJobs=fs.existsSync(jobsPath)?JSON.parse(fs.readFileSync(jobsPath,'utf8')).jobs:JSON.parse(fs.readFileSync(path.join(root,'fixtures/card-export-names.json'),'utf8')).adjustment,previousNames=new Map(previousJobs.map(j=>[j.sourceTitle+'|'+j.nextType,j.name]));
 fs.mkdirSync(path.join(out,'svg'),{recursive:true});fs.mkdirSync(path.join(out,'png'),{recursive:true});
@@ -35,4 +35,4 @@ for(const raw of library.situations.filter(s=>s.chapter==='Adjustments')){
 
  }
 }
-assert.equal(new Set(jobs.map(j=>j.name)).size,jobs.length);fs.writeFileSync(jobsPath,JSON.stringify({fontFile:path.join(root,'assets/fonts/Outfit-Variable.ttf'),output:out,jobs}));console.log(JSON.stringify({adjustments:library.situations.filter(s=>s.chapter==='Adjustments').length,images:jobs.length,output:out,firstClears:jobs.filter(j=>j.firstClearRows.length).map(j=>j.title)}));
+assert.equal(new Set(jobs.map(j=>j.name)).size,jobs.length);fs.writeFileSync(jobsPath,JSON.stringify({fontFile:path.join(root,'../../assets/fonts/Outfit-Variable.ttf'),output:out,jobs}));console.log(JSON.stringify({adjustments:library.situations.filter(s=>s.chapter==='Adjustments').length,images:jobs.length,output:out,firstClears:jobs.filter(j=>j.firstClearRows.length).map(j=>j.title)}));

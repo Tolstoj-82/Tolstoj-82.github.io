@@ -1,13 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html data-app="music-editor" lang="en">
 <meta charset="utf-8">
+<link rel="stylesheet" href="../../assets/styles/app-tokens.css">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
 <title>GB ASM Music Editor</title>
-<link rel="stylesheet" href="music-Editor.css?v=20261227-2">
+<link rel="stylesheet" href="music-Editor.css?v=20261227-11">
 <link rel="stylesheet" href="../trep/assembly.css">
 <link rel="stylesheet" href="../../assets/styles/tooltips.css">
 <script defer src="../../assets/scripts/tooltips.js"></script>
+<link rel="stylesheet" href="../../assets/styles/trep-toast.css">
+<script src="../../assets/scripts/trep-toast.js"></script>
+<link rel="stylesheet" href="../../assets/styles/dialog-close.css">
+<script defer src="../../assets/scripts/dialog-close.js"></script>
+<link rel="stylesheet" href="../../assets/styles/site-language.css">
+<script defer src="../../assets/scripts/site-language.js?v=20261227-11"></script>
 <body>
 <script>if(parent!==window&&location.search==='?trep')document.body.hidden=true;</script>
 <header>
@@ -24,11 +31,10 @@
 <main>
   <dialog id="fx-dialog" aria-labelledby="fx-title">
     <div class="fx-heading">
-      <h2 id="fx-title">Sound effects</h2>
+      <h2 id="fx-title">Sound fx</h2>
       <output id="fx-duration"></output>
-      <button id="fx-close" data-no-tooltip aria-label="Close sound effects"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button id="fx-close" data-no-tooltip aria-label="Close Sound fx"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
-    <p id="fx-status" role="status"></p>
     <div id="effects">
     <section>
       <input id="fx-search" type="search" aria-label="Search effects" placeholder="Search effects">
@@ -105,7 +111,8 @@
       <div class="buttons view-bar" role="group" aria-label="Music view">
         <button id="sequence-view" aria-pressed="true">Tracker</button>
         <button id="roll-view" aria-pressed="false">Piano roll</button>
-        <button id="fx-mode" aria-haspopup="dialog" aria-controls="fx-dialog"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 10v4 M6 6v12 M10 3v18 M14 8v8 M18 5v14 M22 10v4"/></svg>Sound effects</button>
+        <button id="fx-mode" aria-haspopup="dialog" aria-controls="fx-dialog"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 10v4 M6 6v12 M10 3v18 M14 8v8 M18 5v14 M22 10v4"/></svg>Sound fx</button>
+        <div id="voice-legend" role="group" aria-label="Instruments" hidden></div>
         <button id="note-sound" hidden>Note sound</button>
         <div class="roll-tools" role="group" aria-label="Edit history">
           <button id="undo-note" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg></button>
@@ -173,6 +180,7 @@
         <path id="sound-line" stroke="#70ebca" stroke-width="2.5" fill="none" vector-effect="non-scaling-stroke"/>
       </svg>
       <div id="pulse-controls">
+        <label id="noise-width-label" hidden>Noise width <select id="noise-width"><option value="0">15 bit</option><option value="128">7 bit</option></select></label>
         <strong>Duty cycle</strong>
         <div id="duty" role="group" aria-label="Duty cycle"></div>
         <label>Initial volume <output id="volume-value" for="volume"></output><input type="range" min="0" max="15" id="volume"></label>
@@ -201,22 +209,24 @@
   </div>
   <p id="sound-export" hidden>Extra instrument commands need free space from a matching map file or assembly export.</p>
   <div class="sound-actions">
-    <button id="preview-sound" title="Play sound" aria-label="Play sound"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M5 2L18 10L5 18Z"/></svg></button>
-    <select id="test-pitch" aria-label="Preview pitch"><option value="">From sequence</option><option value="26">C3</option><option value="50">C4</option><option value="74">C5</option></select>
+    <div class="instrument-preview">
+      <div id="sample-keys" role="group" aria-label="Preview keyboard"></div>
+      <label>Octave <select id="sample-octave"></select></label>
+    </div>
     <button id="inherit-sound" hidden>Use channel sound</button>
     <button id="cancel-params">Cancel</button><button id="apply-params" class="primary">Apply sound</button>
   </div>
 </dialog>
 <script src="audio-layout.js?v=20261227-1"></script>
-<script src="huge.js"></script>
-<script src="engine.js?v=12"></script>
-<script src="piano-roll.js?v=20261227-2"></script>
+<script src="huge.js?v=4"></script>
+<script src="engine.js?v=14"></script>
+<script src="piano-roll.js?v=20261227-9"></script>
 <script src="../trep/editor-dialog.js?v=3"></script>
-<script src="music-Editor.js?v=20261227-1"></script>
-<script src="rom-effects.js?v=20261227-1"></script>
+<script src="music-Editor.js?v=20261227-11"></script>
+<script src="rom-effects.js?v=20261227-11"></script>
 <script src="../trep/assembly.js"></script>
-<script src="effects.js?v=12"></script>
-<script src="session.js?v=10"></script>
+<script src="effects.js?v=20261227-11"></script>
+<script src="session.js?v=20261227-11"></script>
 <script src="trep-patches.js?v=20261227-1"></script>
-<script src="trep-view.js?v=20261223-17"></script>
+<script src="trep-view.js?v=20261227-11"></script>
 </html>

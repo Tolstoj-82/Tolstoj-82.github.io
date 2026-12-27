@@ -11,7 +11,7 @@
   --color-muted: #777777;
   --color-text: #333333;
   --color-ink: #000000;
-  --color-accent: #0078d4;
+  --color-accent: var(--app-accent, #0078d4);
   --color-success: #42b861;
   --color-danger: #b52d3b;
   --color-warning: #d18a00;

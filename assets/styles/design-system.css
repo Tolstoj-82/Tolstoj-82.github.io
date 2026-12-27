@@ -11,9 +11,9 @@
 .skip { position: fixed; top: -80px; left: 10px; padding: 10px; background: white; z-index: 55; }
 .skip:focus { top: 10px; }
 .mast { position: sticky; top: 0; z-index: 50; background: var(--wb-brand); }
-.mast > div, .guide-layout { width: min(1190px, 93%); margin: auto; }
-.mast > div, .line, .intro { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.mast > div { min-height: var(--bar); }
+.mast-inner, .guide-layout { width: min(1190px, 93%); margin: auto; }
+.mast-inner, .line, .intro { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.mast-inner { min-height: var(--bar); }
 .mast a { color: white; font-size: .94rem; font-weight: 500; }
 .mast a:hover { text-decoration: underline; }
 .mast a:focus-visible { outline-color: white; }
@@ -99,3 +99,23 @@
     .swatch i { height: 58px; }
     .line { gap: 2px; }
 }
+
+#app-tabs,.app-chips{display:flex;flex-wrap:wrap;gap:6px}
+#app-tabs button,.app-chips button{background:white;color:var(--wb-ink);font:inherit;font-size:14px;border:1px solid #c9d8e5;border-radius:8px;cursor:pointer;padding:6px 10px}
+#app-tabs button:hover,.app-chips button:hover{border-color:var(--wb-brand)}
+#app-tabs button[aria-selected=true]{background:var(--wb-brand);color:white}
+#app-panels [role=tabpanel]:not([hidden]){display:grid;grid-template-columns:minmax(170px,1fr) 2fr;gap:22px;margin-top:20px;align-items:center}
+.app-preview{padding:20px;display:grid;justify-items:start;gap:12px;border-radius:12px;box-shadow:inset 0 0 0 1px #0001;font-family:var(--app-font);color:var(--app-ink);background:var(--app-surface)}
+.app-preview a{color:inherit;font-weight:bold;font-size:19px}
+.app-action{background:var(--app-accent);color:white;border-radius:8px;padding:7px 12px;font-size:14px}
+[data-app=gb-ocr] .app-action{color:var(--app-ink)}
+.app-chips{margin-bottom:12px}
+.app-chips button::before{content:"";display:inline-block;vertical-align:middle;border-radius:4px;background:var(--chip);width:16px;height:16px;margin-right:6px;border:1px solid #0002}
+#app-panels code{margin-right:16px;display:inline-block}
+@media(max-width:700px){#app-panels [role=tabpanel]:not([hidden]){grid-template-columns:1fr}}
+
+.instrument-samples{display:flex;flex-wrap:wrap;gap:5px}
+.instrument-samples button{width:29px;height:29px;border:1px solid #0003;border-radius:6px;font:600 13px Outfit,system-ui;cursor:pointer}
+
+.mast-inner .brand{margin-right:auto}
+@media(max-width:440px){.mast-inner .brand{font-size:0;gap:0}}

@@ -248,6 +248,7 @@ for(const size of [19,21])test('hUGE '+size+' byte header preserves pattern comm
   }
   const engine=M.tables(d),song=M.songAt(engine,1);
   assert.equal(engine.huge.length,1);
+  assert.deepEqual(M.randomizePitches(engine,()=>0),[0,1,2,3].map(c=>[0x4100+c*192,18,13]));
   assert.deepEqual(H.patch(engine,1,song).changes,[]);
   const inserted=H.insert(engine,1,song,0,0);
   const shifted=d.slice();
@@ -295,4 +296,53 @@ test('channel insertion relocates only the selected list and keeps the loop and 
   }
   assert.deepEqual(data.slice(0x7100,0x7180),before.slice(0x7100,0x7180));
   assert.throws(()=>M.relocateTrack(M.tables(before),1,0,track,()=>{}),/free space/);
+});
+
+test('hUGE uses the driver noise divisors and width bit',()=>{
+  const H=require('./huge.js');
+  for(const [pitch,poly] of [[0,0xe7],[12,0xb7],[49,0x26],[55,0x14],[56,7],[57,6],[63,0]]){
+    assert.equal(H.noiseRegister(pitch,0),poly);
+    assert.equal(H.noiseRegister(pitch,128),poly|8);
+  }
+});
+test('hUGE instrument ticks follow jumps and apply relative pitch and slides',()=>{
+  const H=require('./huge.js'),data=new Uint8Array(32768);
+  const engine={data,periods:Array.from({length:72},(_,i)=>300+i)};
+  data.set([0x00,0x50],0x4803);
+  data.set([36,1,3,90,0x12,1],0x5000);
+  assert.deepEqual(H.instrumentTicks(engine,0x4800,0,12,4).map(s=>s.period),[315,314,315,314]);
+  data.set([0,0x50,0x80],0x4801);
+  assert.deepEqual(H.instrumentTicks(engine,0x4800,3,12,3).map(s=>s.poly),[0xbf,undefined,0xbf]);
+});
+
+test('randomizes shared pitched notes once, preserving rests, instruments and drums',()=>{
+  const data=fixture();
+  data[0x7145]=2;
+  data[0x7146]=144;
+  const before=data.slice().toString('hex');
+  for(const r of [0,0.5,0.999]){
+    const changes=M.randomizePitches(M.tables(data),()=>r);
+    assert.deepEqual(changes.map(([at])=>at),[0x7145,0x7146,0x7151]);
+    for(const [,old,v] of changes)assert.ok(old!==v && Math.abs(old-v)<=10 && v>=2 && v<=144 && v%2===0);
+  }
+  assert.equal(data.toString('hex'),before);
+});
+
+test('hUGE post-game cues stop only when the game has a wrap guard and matching loader',()=>{
+  const H=require('./huge.js'),data=new Uint8Array(32768);
+  const word=(a,v)=>{data[a]=v;data[a+1]=v>>8;};
+  const songs=[0x4000,0x4020,0x4040,0x4060,0x4080];
+  for(const p of songs){
+    data[p]=4;word(p+1,p+19);data[p+19]=2;
+    for(let c=0;c<4;c++)word(p+3+c*2,0x4200);
+    for(const offset of [11,13,15,17])word(p+offset,0x4800);
+  }
+  word(0x4200,0x4300);
+  data[0x4301]=0x10;
+  data.set([0x21,0,0,0x18,13,0x21,0,0,0x18,8,0x21,0,0,0x18,3,0x21,0,0,0xcd,0,0,0xcd],0x1000);
+  [1,6,11,16].forEach((offset,i)=>word(0x1000+offset,songs[i+1]));
+  assert.ok(H.detect(data).huge.every(h=>!h.once));
+  data.set([0xb8,0x38,10,0x20,18,0xfa,0xac,0xd0,0xb9,0x38,2,0x20,10,0x78,0xea,0xad,0xd0,0x79,0xea,0xac,0xd0,0x18,7,0xcd],0x1200);
+  const engine=H.detect(data);
+  assert.deepEqual(songs.map((_,i)=>M.timeline(H.read(engine,i+1)).cycle),[256,0,0,0,0]);
 });

@@ -14,6 +14,17 @@
     owner=null;
   }
 
+  // Suppress redundant native titles as well as the custom bubble.
+  function redundant(el,text){
+    if(el.closest('#language,[data-no-tooltip]'))return true;
+    const label=el.textContent.trim().replace(/\s+/g,' ');
+    const value=text.trim().replace(/\s+/g,' ');
+    if(label&&label.toLowerCase()===value.toLowerCase())return true;
+    if(el.matches('button,.close')&&/^(close|cancel|schlie\u00dfen|abbrechen)( |$)/i.test(value))return true;
+    return !el.title&&!el.dataset.tooltip&&!el.dataset.tip&&
+      (el.matches('select,input[type=range]')&&el.closest('label')?.textContent.trim()||
+        el.matches('button')&&/[a-z]{3}/i.test(label));
+  }
   function show(event){
     if(event.buttons || event.pointerType==='touch')return;
     const target=event.target;
@@ -25,7 +36,14 @@
     if(!(el instanceof HTMLElement))return;
     const text=el.title || el.dataset.tooltip || el.dataset.tip || el.getAttribute('aria-label');
     if(!text || typeof text!=='string')return;
-    if(!el.title && !el.dataset.tooltip && !el.dataset.tip && el.textContent.trim()===text)return;
+    if(redundant(el,text)){
+      if(el.title){
+        owner=el;
+        original=el.title;
+        el.removeAttribute('title');
+      }
+      return;
+    }
     owner=el;
     original=el.title;
     if(original)el.removeAttribute('title');

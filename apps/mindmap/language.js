@@ -55,7 +55,7 @@ const german={
  Timeline:'Zeitplan','First steps':'Erste Schritte',Launch:'Start'
 };
 let de=false;
-try{de=localStorage.getItem('mindmapper.language')==='de'}catch{}
+try{de=(localStorage.getItem("tolstoj.language") || localStorage.getItem('mindmapper.language'))==='de'}catch{}
 function t(text){return de&&Object.hasOwn(german,text)?german[text]:text}
 
 // Capture only the static interface, before any user content is rendered.

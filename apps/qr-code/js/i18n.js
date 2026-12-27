@@ -4,7 +4,7 @@
   const { toast } = window.QRGenerator["notifications"];
   let language = "de";
   try {
-    if (localStorage.getItem("qr-generator.language") === "en") language = "en";
+    if ((localStorage.getItem("tolstoj.language") || localStorage.getItem("qr-generator.language")) === "en") language = "en";
   } catch {
     /* Optional preference. */
   }
@@ -80,6 +80,7 @@
     language = value === "en" ? "en" : "de";
     try {
       localStorage.setItem("qr-generator.language", language);
+      localStorage.setItem("tolstoj.language", language);
     } catch {
       /* Optional preference. */
     }

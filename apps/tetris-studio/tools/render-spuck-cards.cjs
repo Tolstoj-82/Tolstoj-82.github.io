@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(process.argv[2]||path.join(__dirname,'..')),out=path.resolve(process.argv[3]||path.join(root,'downloads/spuck-cards')),C=require(root+'/js/core'),J=require(root+'/js/mistake-journal'),{Attempt}=require(root+'/js/playable'),library=require(root+'/js/situations');
-const shades=[[166,183,121],[130,149,96],[83,108,62],[38,53,30]],order=['L','J','I','O','Z','S','T'],font=fs.readFileSync(root+'/assets/fonts/Outfit-Variable.ttf').toString('base64'),jobs=[];
+const shades=[[166,183,121],[130,149,96],[83,108,62],[38,53,30]],order=['L','J','I','O','Z','S','T'],font=fs.readFileSync(root+'/../../assets/fonts/Outfit-Variable.ttf').toString('base64'),jobs=[];
 const escape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const jobsPath=path.join(root,'.work','exports','spuck-cards','render-jobs.json');fs.mkdirSync(path.dirname(jobsPath),{recursive:true});
 fs.mkdirSync(out+'/png',{recursive:true});fs.mkdirSync(out+'/svg',{recursive:true});
@@ -23,7 +23,7 @@ for(const s of scenes){
  const panelXs=[12,276,676],panels=[panel({...before,active:undefined},top),panel(before,top,[224,68,68]),panel(after,top,[53,163,92])],svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'"><style>@font-face{font-family:Outfit;src:url(data:font/ttf;base64,'+font+') format("truetype");font-weight:100 900}</style><rect width="100%" height="100%" fill="white"/>'+panels.map((p,i)=>'<image x="'+panelXs[i]+'" y="'+boardY+'" width="240" height="'+boardRows*24+'" href="'+p+'" style="image-rendering:pixelated"/>').join('')+pivots.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="6" fill="none" stroke="white" stroke-width="4"/><circle cx="'+p.x+'" cy="'+p.y+'" r="6" fill="none" stroke="#243257" stroke-width="1.5"/>').join('')+circles.map(c=>'<circle cx="'+(c.x+c.size/2)+'" cy="'+(c.y+c.size/2)+'" r="'+(c.size/2-1)+'" fill="#9f2458" stroke="#62203e" stroke-width="2"/>').join('')+texts.map(t=>'<text x="'+(t.x+t.width/2)+'" y="'+(t.y+t.size*.95)+'" text-anchor="middle" font-family="Outfit" font-size="'+t.size+'" font-weight="'+(t.bold?600:400)+'" fill="'+t.color+'">'+escape(t.value)+'</text>').join('')+'</svg>';
  fs.writeFileSync(out+'/svg/'+name+'.svg',svg);jobs.push({name,title:s.title,width,height,texts,boardY,boardRows,panels,panelXs,pivots,circles,buttons,direction,before:before.active,after:after.active});
 }
-assert.equal(jobs.length,9);fs.writeFileSync(jobsPath,JSON.stringify({fontFile:root+'/assets/fonts/Outfit-Variable.ttf',output:out,jobs}));console.log('Verified '+jobs.length+' before/after pairs against native button inputs.');
+assert.equal(jobs.length,9);fs.writeFileSync(jobsPath,JSON.stringify({fontFile:root+'/../../assets/fonts/Outfit-Variable.ttf',output:out,jobs}));console.log('Verified '+jobs.length+' before/after pairs against native button inputs.');
 
 
 

@@ -22,7 +22,6 @@ const effectEditor=(()=>{
     if(dialog.open || $('fx-mode').hidden)return;
     stop();
     $('fx-code').open=false;
-    $('fx-status').textContent='';
     dialog.showModal();
     $('effects').scrollTop=0;
     dialog.querySelector('.fx-editor').scrollTop=0;

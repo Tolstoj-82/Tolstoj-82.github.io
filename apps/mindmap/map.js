@@ -712,7 +712,7 @@ $('#language').onclick=event=>{
   translateExample(map.root,example.root);
  }
  if(saved)status.textContent=t(saved);
- try{localStorage.setItem('mindmapper.language',document.documentElement.lang)}catch{}
+ try{localStorage.setItem('tolstoj.language',document.documentElement.lang);localStorage.setItem('mindmapper.language',document.documentElement.lang)}catch{}
  render();
 };
 let layout;

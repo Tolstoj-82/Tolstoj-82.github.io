@@ -32,7 +32,7 @@ input[type="text"] {
 }
 
 button {
-    background-color: #555555;
+    background-color: var(--app-accent, #555555);
     color: #FFFFFF;
     border: none;
     padding: 10px 15px;

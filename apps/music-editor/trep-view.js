@@ -5,7 +5,7 @@ if(window.parent!==window&&location.search==='?trep'){
   style.rel='stylesheet';
   style.href='trep-view.css?v=10';
   document.head.append(style);
-  document.title='TREP 2.0';
+  document.title='TREP 2.1';
   const main=document.querySelector('main');
   const status=$('status');
   main.prepend(status);
@@ -22,6 +22,12 @@ if(window.parent!==window&&location.search==='?trep'){
   window.addEventListener('assemblydownload',event=>{
     port?.postMessage({exported:event.detail,label:audioLabel(event.detail.startsWith('PlayEffect'))});
   });
+  // Send just the shortcut keys to the hosting editor.
+  window.addEventListener('keydown',event=>{
+    if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||event.target.closest('input,textarea,[contenteditable=true]')||document.querySelector('dialog[open]'))return;
+    const key=event.key.toLowerCase();
+    port?.postMessage({shortcut:/^(arrow(up|down|left|right)|a|b)$/.test(key)?key:''});
+  },true);
   let pendingApply;
   function applyChanges(fx){
     if(pendingApply)return false;
@@ -54,7 +60,13 @@ if(window.parent!==window&&location.search==='?trep'){
     };
     $(id).before(apply);
   }
-  async function show({data:{bytes,name,view,layout,error,applied,cancelled,sessionId}}){
+  async function show({data:{bytes,name,view,layout,error,applied,cancelled,sessionId,prepareJoke}}){
+    if(prepareJoke){
+      const blocked=!!(pendingApply||dirty||document.querySelector('dialog[open]'));
+      if(!blocked)stop();
+      port.postMessage({jokeReady:!blocked});
+      return;
+    }
     if(error||cancelled){
       pendingApply?.resolve(false);
       pendingApply=null;
@@ -78,7 +90,7 @@ if(window.parent!==window&&location.search==='?trep'){
           loadRom(next,name,romSong||1);
           replace(romSong?M.songAt(engine,romSong):M.empty());
           bank=bytes;
-          message(romSong?'':'No compatible songs. Sound effects loaded.');
+          message(romSong?'':'No compatible songs. Sound fx loaded.');
         }catch(error){
           message(error.message,true);
           document.body.hidden=false;

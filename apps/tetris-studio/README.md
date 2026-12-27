@@ -7,7 +7,7 @@ Open **index.html** directly in a browser. No server, build step or package inst
 - **js/**, game rules, ROM graphics data, lessons, playback and UI.
 - **situations/**, one authored situation per file; js/situations.js lists the library order.
 - **assets/css/**, page styles.
-- **assets/fonts/**, locally bundled Outfit variable font and its SIL Open Font License. No remote fonts or proprietary font names are used by the UI.
+- **../../assets/fonts/**, locally bundled Outfit variable font and its SIL Open Font License. No remote fonts or proprietary font names are used by the UI.
 - **downloads/**, printable overviews, ZIP bundles and card images. See downloads/README.md.
 - **tests/**, rule, lesson, playback and simulated DOM checks.
 - **fixtures/**, independent ROM vectors, source-chart references and generation audits.
@@ -40,7 +40,7 @@ For a new file, add its key to js/situations.js and its classic script tag to in
 
 ## Fonts and assets
 
-Outfit is bundled under the SIL Open Font License 1.1; see assets/fonts/OFL.txt. The Game Boy graphics and pixel lettering are decoded ROM assets; their provenance is documented in docs/ASSETS.md. Font licensing does not change the provenance of those game graphics.
+Outfit is bundled under the SIL Open Font License 1.1; see ../../assets/fonts/Outfit-OFL.txt. The Game Boy graphics and pixel lettering are decoded ROM assets; their provenance is documented in docs/ASSETS.md. Font licensing does not change the provenance of those game graphics.
 
 ## ROM tools
 

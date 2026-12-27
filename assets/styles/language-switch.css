@@ -12,7 +12,7 @@ html[lang=de] #language .language-thumb::after{content:"DE"}
  #language:hover{background-color:#e7e7e7}
 }
 #language img{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:17px;height:12px;object-fit:cover;border-radius:2px;box-shadow:0 0 0 1px #fff}
-html[lang=de] #language img:first-child,html[lang=en] #language img:last-child{display:none}
+html[lang=de] #language .language-thumb img:first-child,html[lang=en] #language .language-thumb img:last-child{display:none}
 @media(prefers-reduced-motion:reduce){
  #language .language-thumb{transition-duration:.25s}
  #language{transition:none}

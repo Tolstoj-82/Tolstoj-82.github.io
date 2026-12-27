@@ -1084,7 +1084,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const firstTabX = parseFloat(style.paddingLeft) + (available - required) / 2;
         const titleRight = parseFloat(style.paddingLeft) + siteHeader.querySelector('h1').offsetWidth;
         const lastTabX = firstTabX + required;
-        const menuLeft = siteHeader.clientWidth - parseFloat(style.paddingRight) - 50;
+        const menuLeft = siteHeader.clientWidth - parseFloat(style.paddingRight) - 50 - (siteHeader.querySelector('#language')?.offsetWidth || 0) - 12;
         collapse ||= firstTabX < titleRight + 16 || lastTabX > menuLeft - 16;
       }
       siteHeader.classList.toggle('tabs-in-menu', collapse);

@@ -1,4 +1,4 @@
-@font-face{font-family:Outfit;src:url(../trep/fonts/Outfit-Variable.ttf)}
+@font-face{font-family:Outfit;src:url(../../assets/fonts/Outfit-Variable.ttf)}
 *{box-sizing:border-box}
 body{margin:0;color:#222843;font:16px Outfit,system-ui,sans-serif;overflow:hidden}
 button,input,select{font:inherit;color:inherit}
@@ -6,7 +6,7 @@ button,select,input[type=color]{cursor:pointer}
 button{border:0;background:transparent;border-radius:10px;padding:10px 14px;font-weight:550;white-space:nowrap}
 button:hover{background:#eeedf8}
 button:disabled{opacity:.35;cursor:default}
-.primary{background:#5745cb;color:white}
+.primary{background:var(--app-accent, #5745cb);color:white}
 .primary:hover{background:#4332ac}
 header,section,footer,.line,.actions{display:flex;align-items:center;gap:8px}
 header{height:74px;padding:0 24px;border-bottom:1px solid #dedfe9}
@@ -22,9 +22,9 @@ main.crosshair{cursor:crosshair}
 #world{position:absolute;transform-origin:0 0}
 #links{position:absolute;overflow:visible;width:1px;height:1px;pointer-events:none}
 .frame-close{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;padding:0;border:1px solid #59647e;background:white;color:#404664;z-index:1}
-.frame-close:hover,.frame-close:focus-visible{background:#5745cb;border-color:#5745cb;color:white}
+.frame-close:hover,.frame-close:focus-visible{background:var(--app-accent, #5745cb);border-color:var(--app-accent, #5745cb);color:white}
 .frame-label{position:absolute;transform:translateY(-50%);z-index:1;overflow:hidden;text-overflow:ellipsis;background:#59647e;color:white;font-size:14px;line-height:20px;padding:3px 10px;border-radius:8px}
-.frame-label:hover,.frame-label:focus-visible{background:#5745cb}
+.frame-label:hover,.frame-label:focus-visible{background:var(--app-accent, #5745cb)}
 .frame-label.empty{background:#eeedf8;color:#4837b0}
 .frame-label.empty:not(:hover,:focus-visible,.over-frame){opacity:0;pointer-events:none}
 #frameName{margin-bottom:8px}
@@ -38,11 +38,11 @@ main.crosshair{cursor:crosshair}
 .resize.nw,.resize.ne{top:0}
 .resize.sw,.resize.se{top:100%}
 .resize.sw,.resize.ne{cursor:nesw-resize}
-.node .resize:hover,.node .resize:active{background:#5745cb}
+.node .resize:hover,.node .resize:active{background:var(--app-accent, #5745cb)}
 .reparent{position:absolute;transform:translate(-50%,-50%);z-index:4;width:16px;height:16px;padding:0;border-radius:50%;background:white;border:3px solid #5745cb;cursor:grab;touch-action:none;transition:box-shadow .12s,background .12s}
 .reparent::before{content:"";position:absolute;inset:-9px;border-radius:50%}
 .reparent.visible,.reparent:hover{z-index:5}
-.reparent:hover,.reparent:focus-visible,.reparent.dragging{background:#5745cb;border-color:white;box-shadow:0 0 0 2px #5745cb,0 0 0 6px #5745cb35}
+.reparent:hover,.reparent:focus-visible,.reparent.dragging{background:var(--app-accent, #5745cb);border-color:white;box-shadow:0 0 0 2px #5745cb,0 0 0 6px #5745cb35}
 .reparent.dragging{cursor:grabbing;opacity:0}
 #links .active-link{stroke:#5745cb;stroke-width:5}
 .connector-hit{pointer-events:stroke;vector-effect:non-scaling-stroke}
@@ -51,7 +51,7 @@ main:has(.reparent.dragging),main:has(.reparent.dragging) .connector-hit{cursor:
 main:has(.reparent.dragging) .reparent{pointer-events:none}
 .node.drop-target{outline:4px solid #008565;outline-offset:4px}
 .node.group-target{z-index:3;outline:4px solid #5745cb;outline-offset:3px}
-.node.group-target::before{content:attr(data-action);position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);background:#5745cb;color:white;padding:5px 14px;border-radius:8px;font-size:16px;font-weight:600;pointer-events:none}
+.node.group-target::before{content:attr(data-action);position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%);background:var(--app-accent, #5745cb);color:white;padding:5px 14px;border-radius:8px;font-size:16px;font-weight:600;pointer-events:none}
 .node.group-target :is(.resize-frame,.node-actions){visibility:hidden}
 .node.drop-invalid{outline:3px dashed #bc324a;outline-offset:4px}
 .parent-guide{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
@@ -66,7 +66,7 @@ main:has(.reparent.dragging) .reparent{pointer-events:none}
 .name.title-input{
  display:block;min-width:0;width:calc(100% - 16px);margin:8px;padding:8px 13px;
  resize:none;overflow:hidden;user-select:text;touch-action:auto;cursor:text;
- font-family:inherit;font-weight:550;background:white;color:#222843;caret-color:#5745cb;
+ font-family:inherit;font-weight:550;background:white;color:#222843;caret-color:var(--app-accent, #5745cb);
  border:0;border-radius:8px;outline:2px solid #5745cb;outline-offset:-2px;
  box-shadow:0 0 0 3px #5745cb25
 }
@@ -101,10 +101,10 @@ main:has(.reparent.dragging) .reparent{pointer-events:none}
 .node-actions .choices button{display:flex;align-items:center;justify-content:start;padding:8px 12px;gap:10px;width:100%;height:38px;border-radius:8px}
 .choices svg{width:17px;height:17px;flex:none}
 .choices .remove{color:#ac2840}
-.node-actions .strike[aria-pressed=true]{background:#eeedf8;color:#5745cb}
+.node-actions .strike[aria-pressed=true]{background:#eeedf8;color:var(--app-accent, #5745cb)}
 .node-actions .star[aria-pressed=true]{background:#ffdf80;color:#674100}
 .node.highlighted{box-shadow:0 0 0 3px #efa900,0 4px 7px #2830630b}
-.node-actions .choices button:hover{background:#5745cb;color:white}
+.node-actions .choices button:hover{background:var(--app-accent, #5745cb);color:white}
 .node-actions .more:is(:hover,:focus-visible,[aria-expanded=true]){background:color-mix(in srgb,currentColor 17%,transparent);opacity:1}
 .node-actions .remove:hover,.danger,.danger:hover{background:#bc324a;color:white}
 @media(hover:hover){
@@ -121,7 +121,7 @@ footer{position:fixed;bottom:22px;left:22px;right:22px;justify-content:space-bet
 section{pointer-events:auto;background:white;border-radius:15px;box-shadow:0 4px 20px #20224412;border:1px solid #e1e2ed;padding:5px;gap:2px}
 #zoom{margin-left:auto}
 #fit{min-width:72px}
-#fitScreen{display:grid;place-items:center;padding:10px;color:#5745cb;background:#eeedf8}
+#fitScreen{display:grid;place-items:center;padding:10px;color:var(--app-accent, #5745cb);background:#eeedf8}
 #fitScreen:hover{background:#ded9ff}
 dialog{border:none;border-radius:22px;color:inherit;padding:26px;width:min(410px,94vw);box-shadow:0 20px 70px #17163730}
 dialog::backdrop{background:#1b203955}
@@ -129,7 +129,7 @@ h2{margin:0 0 20px;font-size:23px}
 dialog textarea{font:inherit;color:inherit;resize:vertical}
 input:not([type=checkbox]),select,dialog textarea{display:block;background:white;width:100%;margin-top:5px;padding:9px;border:1px solid #cdd0df;border-radius:9px}
 input[type=color]{height:42px;padding:3px}
-input[type=checkbox]{accent-color:#5745cb;width:18px;height:18px}
+input[type=checkbox]{accent-color:var(--app-accent, #5745cb);width:18px;height:18px}
 .line{margin:16px 0;font-size:15px}
 fieldset{border:1px solid #dedfe9;border-radius:13px;padding:12px}
 .group-combo{position:relative;margin:5px 0 12px}
@@ -139,7 +139,7 @@ fieldset{border:1px solid #dedfe9;border-radius:13px;padding:12px}
 #line::after{content:"";width:8px;height:8px;border:solid #5745cb;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
 .picker{position:fixed;inset:auto;margin:0;padding:4px;border:1px solid #d5d9e7;border-radius:10px;background:white;color:#222843;box-shadow:0 6px 24px #17244526;overflow:auto}
 .picker button{display:flex;width:100%;height:38px;align-items:center;text-align:left;overflow:hidden;text-overflow:ellipsis}
-.picker [aria-selected=true]{background:#eeedf8;color:#5745cb}
+.picker [aria-selected=true]{background:#eeedf8;color:var(--app-accent, #5745cb)}
 .picker button:focus-visible{outline:2px solid #5745cb;outline-offset:-2px}
 .stroke-sample{flex:1;border-top:3px solid var(--preview-border)}
 .group-combo::after{content:"";position:absolute;right:15px;top:calc(50% - 6px);width:8px;height:8px;border:solid #5745cb;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
@@ -170,7 +170,7 @@ dialog.floating{position:fixed;z-index:18;border:1px solid #d5d9e7;box-shadow:0 
 #settings{display:grid;place-items:center;padding:8px}
 .setting{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;cursor:pointer}
 .setting input[type=checkbox]{appearance:none;cursor:pointer;width:42px;height:24px;border-radius:20px;background:#a0a5b6;padding:3px}
-.setting input:checked{background:#5745cb}
+.setting input:checked{background:var(--app-accent, #5745cb)}
 .setting input:before{content:"";display:block;width:18px;height:18px;background:white;border-radius:50%}
 .setting input:checked:before{transform:translateX(18px)}
 #preferences small{display:block;line-height:1.45}
@@ -179,7 +179,7 @@ dialog.floating{position:fixed;z-index:18;border:1px solid #d5d9e7;box-shadow:0 
 @media(max-width:430px){header a{display:none}header{justify-content:space-between}header button,#settings,#undo,#redo{padding:5px}}
 @media(max-width:350px){header{gap:0;padding:0 3px}header button{font-size:13px}}
 @media(min-width:571px){#language{order:1;margin-left:auto}}
-#selectMode[aria-pressed=true]{color:white;background:#5745cb}
+#selectMode[aria-pressed=true]{color:white;background:var(--app-accent, #5745cb)}
 #selection{position:fixed;left:50%;top:86px;transform:translateX(-50%);z-index:3;gap:6px;padding-left:14px;white-space:nowrap}
 #clear{font:22px/1 system-ui;padding:8px}
 .node.selected{outline:3px solid #5745cb;outline-offset:4px}
@@ -226,11 +226,11 @@ footer:has(#touchTools:not([hidden]),#frameTools:not([hidden])){justify-content:
 .group-frame.active-frame{stroke:#5745cb;stroke-width:3;vector-effect:non-scaling-stroke;stroke-dasharray:1 6;fill:#5745cb0c}
 .touch .frame-label.empty{display:none}
 .touch .frame-member{outline:2px solid #5745cb;outline-offset:3px}
-.touch .active-caption{background:#5745cb}
+.touch .active-caption{background:var(--app-accent, #5745cb)}
 #touchTools button,#pickParent button{min-height:44px;padding:8px;font-size:14px}
 #touchMore,#touchClose{min-width:40px}
 #touchClose{font-size:22px!important}
-#touchBranch[aria-pressed=true]{background:#5745cb;color:white}
+#touchBranch[aria-pressed=true]{background:var(--app-accent, #5745cb);color:white}
 #pickParent{padding-left:12px}
 #touchMenu button{display:block;width:100%;text-align:left;min-height:44px}
 #touchTitle{overflow-wrap:anywhere}

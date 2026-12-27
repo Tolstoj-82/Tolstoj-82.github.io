@@ -1,0 +1,20 @@
+@import url("language-switch.css");
+#language.site-language{box-sizing:border-box;z-index:3;align-self:center;line-height:1.2}
+#language.site-language button{font-family:Outfit,system-ui,sans-serif;margin:0;min-height:0;height:auto;min-width:0;line-height:1.2;box-shadow:none;text-transform:none;letter-spacing:normal;cursor:pointer}
+#language.site-language button[aria-pressed=true]{cursor:default}
+#language.site-language img{max-width:none;margin:0}
+.language-dock{position:fixed;right:12px;bottom:12px;z-index:1000}
+header.workbench-header #language{grid-column:1;grid-row:1;justify-self:end}
+.content>header:not(.workbench-header) #language{margin-left:8px;order:5}
+body>header #language{margin-left:auto}
+.site-header-bar #language{margin:0 8px 0 auto}
+@media(max-width:560px){
+  header.workbench-header:has(#language){padding-inline:8px;column-gap:4px;grid-template-columns:minmax(0,1fr) 46px}
+  header.workbench-header:has(#language) h1{font-size:clamp(12px,4vw,19px)}
+  .site-header-bar:has(#language) #workspaces button span{display:none}
+  .site-header-bar:has(#language) .site-header-meta{display:none}
+}
+@media(max-width:900px){
+ .content>header:not(.workbench-header) #language{position:fixed;bottom:12px;right:12px;margin:0}
+}
+@media print{#language.site-language,.language-dock{display:none}}

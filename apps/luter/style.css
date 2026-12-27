@@ -37,7 +37,7 @@ button, input[type="text"], select {
 }
 button {
     padding: 5px 9px;
-    border-color: #1673c9;
+    border-color: var(--app-accent, #1673c9);
     background-color: #1683e0;
     color: #fff;
     font-weight: 700;

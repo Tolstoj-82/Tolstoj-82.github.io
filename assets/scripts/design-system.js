@@ -125,6 +125,195 @@
     $("#badges").append(badge);
   }
 
+  const appProfiles = [
+  {
+    "id": "trep",
+    "name": "TREP 2.1",
+    "source": "style.css",
+    "family": "ROM editor",
+    "action": "Open ROM",
+    "note": "Use a compact switch for binary settings. Keep editor navigation visible above the workspace."
+  },
+  {
+    "id": "music-editor",
+    "name": "GB ASM Music Editor",
+    "source": "music-Editor.css",
+    "family": "Workbench editors",
+    "action": "Apply sound",
+    "note": "Use numbered instrument colors in the piano roll. Keep audio actions close to the channel controls."
+  },
+  {
+    "id": "mindmap",
+    "name": "Mind Mapper",
+    "source": "style.css",
+    "family": "Canvas tools",
+    "action": "Save map",
+    "note": "Reserve violet for selection and actions. Node colors describe groups."
+  },
+  {
+    "id": "qr-code",
+    "name": "QR-Coder",
+    "source": "css/tokens.css",
+    "family": "Canvas tools",
+    "action": "Export PNG",
+    "note": "Keep interface colors independent of the generated image."
+  },
+  {
+    "id": "clay",
+    "name": "Ruth's Formgenerator",
+    "source": "clay.css",
+    "family": "Workbench editors",
+    "action": "Export STL",
+    "note": "Keep geometry settings together and show scene controls directly on the canvas."
+  },
+  {
+    "id": "tetris-studio",
+    "name": "Tetris Studio",
+    "source": "assets/css/studio.css",
+    "family": "Training",
+    "action": "Try again",
+    "note": "Use compact controls around the board. Keep the play area clear during practice."
+  },
+  {
+    "id": "qual-timer",
+    "name": "Qual Timer",
+    "source": "timer.css",
+    "family": "Broadcast",
+    "action": "Start timer",
+    "note": "Use tabular digits for time and keep appearance controls separate from the broadcast view."
+  },
+  {
+    "id": "gb-ocr",
+    "name": "GB OCR Two Player",
+    "source": "css/two-player.css",
+    "family": "Broadcast",
+    "action": "Open configuration",
+    "note": "Use blue and red to distinguish players. Align scores with fixed-width digits."
+  },
+  {
+    "id": "live",
+    "name": "GB Interceptor",
+    "source": "style.css",
+    "family": "Broadcast",
+    "action": "Start recording",
+    "note": "Keep camera controls outside the capture area."
+  },
+  {
+    "id": "luter",
+    "name": "LUT Generator",
+    "source": "style.css",
+    "family": "Broadcast",
+    "action": "Download LUT",
+    "note": "Separate grid editing from export actions."
+  },
+  {
+    "id": "top-scores",
+    "name": "Top Scores",
+    "source": "style.css",
+    "family": "Workbench editors",
+    "action": "View rankings",
+    "note": "Align ranking values consistently across tables."
+  },
+  {
+    "id": "post-max-counter",
+    "name": "Post-Max Counter",
+    "source": "index.html",
+    "family": "Scoring",
+    "action": "Copy for Excel",
+    "note": "Pair gain and loss colors with signed numbers."
+  },
+  {
+    "id": "firmware-labeller",
+    "name": "Firmware Label Modifier",
+    "source": "style.css",
+    "family": "Utilities",
+    "action": "Download firmware",
+    "note": "Keep version, label and output filename in one form."
+  },
+  {
+    "id": "genetic-engineering",
+    "name": "Genetic Engineering",
+    "source": "style.css",
+    "family": "Training",
+    "action": "Start",
+    "note": "Preserve the dark playfield and square cells when scaling the board."
+  }
+];
+  const appTabs = $("#app-tabs");
+  const appPanels = $("#app-panels");
+  function selectApp(index) {
+    [...appTabs.children].forEach((tab, i) => {
+      tab.tabIndex = i === index ? 0 : -1;
+      tab.setAttribute("aria-selected", String(i === index));
+      appPanels.children[i].hidden = i !== index;
+    });
+  }
+  appProfiles.forEach(({id,name,family,action,source,note}, index) => {
+    const tab = element("button", name);
+    tab.type = "button";
+    tab.id = "tab-" + id;
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", "profile-" + id);
+    tab.onclick = () => selectApp(index);
+    tab.onkeydown = event => {
+      const count = appProfiles.length;
+      const next = {ArrowRight:index+1, ArrowLeft:index-1, Home:0, End:count-1}[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      const target = (next + count) % count;
+      selectApp(target);
+      appTabs.children[target].focus();
+    };
+    appTabs.append(tab);
+    const panel = element("div");
+    panel.dataset.app = id;
+    panel.id = "profile-" + id;
+    panel.setAttribute("role","tabpanel");
+    panel.setAttribute("aria-labelledby",tab.id);
+    appPanels.append(panel);
+    const style = getComputedStyle(panel);
+    const preview = element("div");
+    preview.className = "app-preview";
+    const open = element("a",name);
+    open.href = "apps/" + id + "/index.html";
+    const example = element("span",action);
+    example.className = "app-action";
+    preview.append(element("small",family),open,example);
+    const detail = element("div");
+    detail.append(element("p",note));
+    const chips = element("div");
+    chips.className = "app-chips";
+    for (const role of ["accent","ink","surface"]) {
+      const variable = "--app-" + role;
+      const value = style.getPropertyValue(variable).trim();
+      const chip = element("button",role + " " + value);
+      chip.style.setProperty("--chip",value);
+      chip.onclick = () => copy(value,"Copied " + value);
+      chip.setAttribute("aria-label","Copy " + variable + " " + value);
+      chips.append(chip);
+    }
+    const css = element("a",source);
+    css.href = "apps/" + id + "/" + source;
+    detail.append(chips,element("code",style.getPropertyValue("--app-font").trim()),css);
+    if (id === "trep" || id === "music-editor") {
+      const voices = element("div");
+      voices.className = "instrument-samples";
+      for (let i = 1; i <= 15; i++) {
+        const key = "--instrument-" + i;
+        const button = element("button", i);
+        const color = style.getPropertyValue(key).trim();
+        button.style.background = color;
+        button.style.color = "var(" + key + "-ink,white)";
+        button.setAttribute("aria-label","Copy instrument " + i + " color");
+        button.onclick = () => copy(color,"Copied " + color);
+        voices.append(button);
+      }
+      detail.append(element("h3","hUGE instruments"), voices);
+    }
+    panel.append(preview,detail);
+  });
+  selectApp(0);
+
   const links = all(".contents a");
   const targets = links.map(link => $(link.hash));
   function updateSection() {

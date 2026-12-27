@@ -21,7 +21,7 @@
         positions,scroll:[window.scrollX,window.scrollY]
       }));
     }catch{
-      message('Browser storage unavailable. Save before refreshing.',true);
+      storageWarning('Browser storage unavailable. Save before refreshing.');
     }
   }
 
@@ -31,6 +31,8 @@
     const {rom}=saved;
     if(rom)loadRom(M.tables(Uint8Array.from(rom.bytes),rom.layout),rom.name,rom.romSong);
     song=saved.song;
+    const once=song.huge&&engine?.huge?.[rom?.romSong-1]?.once;
+    if(once)for(const track of song.tracks)track.loop=null;
     channel=saved.channel;
     row=saved.row;
     dirty=saved.dirty;
@@ -40,7 +42,7 @@
     $('target').value=saved.target;
     $('extension').value=saved.extension;
     $('speed').value=saved.speed;
-    $('repeat').checked=saved.repeat;
+    $('repeat').checked=!!saved.repeat&&!once;
     saved.mixer.forEach(([enabled,level,solo],i)=>{
       mix[i].solo=solo??(!!saved.solo && i===channel);
       mix[i].enabled.checked=enabled||mix[i].solo;
@@ -68,10 +70,10 @@
     window.restoreTrepAudio=id=>{
       if(sessionId || !id)return;
       sessionId=id;
-      try{restoreSession();}catch{message('Could not restore the previous audio session.',true);}
+      try{restoreSession();}catch{storageWarning('Could not restore the previous audio session.');}
     };
   }else try{restoreSession();}
-  catch{message('Could not restore the previous session.',true);}
+  catch{storageWarning('Could not restore the previous session.');}
   window.addEventListener('pagehide',saveSession);
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)saveSession();

@@ -33,6 +33,78 @@ const HugeDriver=(()=>{
     }
     if(Object.keys(voices).length)return {p,rows,voices,tables,sample};
   }
+  // Locate the driver's period lookup, checking all 72 register values
+  // so a different frequency table elsewhere in the ROM cannot match.
+  function periodsFor(data){
+    const fallback=Array.from({length:72},(_,i)=>Math.round(2048-131072/(65.406391*2**(i/12))));
+    for(let a=0;a<=Math.min(data.length,0x8000)-144;a++){
+      if(Math.abs(word(data,a)-fallback[0])>2)continue;
+      if(fallback.every((v,i)=>Math.abs(word(data,a+2*i)-v)<=2))
+        return fallback.map((_,i)=>word(data,a+2*i));
+    }
+    return fallback;
+  }
+
+  // hUGEDriver get_note_poly works in 8-bit registers, including the
+  // direct divisor range at the top of the noise keyboard.
+  function noiseRegister(pitch,flags){
+    const n=(63-pitch)&255;
+    const shift=(n>>2)-1;
+    const poly=n<7?n:((shift<<4)&240)|(shift>>4)|4|(n&3);
+    return poly|((flags&128)>>4);
+  }
+
+  // Instrument subpatterns advance every driver tick, independent of the
+  // song row rate. The high pitch bit extends the four-bit jump field.
+  function instrumentTicks(engine,voice,c,pitch,frames){
+    const result=[],d=engine.data;
+    const at=Number(voice);
+    if(!inside(at,6))return result;
+    const base=word(d,at+(c===3?1:3));
+    if(!inside(base,96))return result;
+    let row=0,period=engine.periods[pitch];
+    for(let tick=0;tick<frames&&row<32;tick++){
+      const p=base+3*row,relative=d[p]&127,cmd=d[p+1]&15,arg=d[p+2];
+      const jump=(d[p+1]>>4)|((d[p]&128)>>3);
+      row=jump?jump-1:row+1;
+      let note=pitch;
+      if(relative!==90){
+        note=pitch+relative-36;
+        if(c!==3&&engine.periods[note]!==undefined)period=engine.periods[note];
+      }
+      if(cmd===1||cmd===2)period=(period+(cmd===1?arg:-arg))&2047;
+      const step={};
+      if(c===3&&relative!==90)step.poly=noiseRegister(note,d[at+3]);
+      if(c!==3&&(relative!==90||cmd===1||cmd===2))step.period=period;
+      if(cmd===14&&arg===0)step.cut=true;
+      result.push(step);
+    }
+    return result;
+  }
+  // Chris and Triss stops post-game music when the driver's order/row
+  // counter wraps. Its descriptors alone look just like looping songs.
+  function postGameCues(data,huge){
+    const result=new Set();
+    const matches=(p,bytes)=>bytes.every((b,i)=>data[p+i]===b);
+    const guard=[0xb8,0x38,10,0x20,18,0xfa];
+    let guarded=false;
+    for(let p=0;p<0x4000;p++){
+      if(matches(p,guard)&&matches(p+8,[0xb9,0x38,2,0x20,10,0x78,0xea])&&
+         matches(p+17,[0x79,0xea,data[p+6],data[p+7],0x18,7,0xcd])){
+        guarded=true;break;
+      }
+    }
+    if(!guarded)return result;
+    // Four LD HL,descriptor branches converge on the same load/init calls.
+    for(let p=0;p<0x4000-26;p++){
+      if(!matches(p,[0x21])||!matches(p+3,[0x18,13,0x21])||
+         !matches(p+8,[0x18,8,0x21])||!matches(p+13,[0x18,3,0x21])||
+         data[p+18]!==0xcd||data[p+21]!==0xcd)continue;
+      const list=[1,6,11,16].map(i=>word(data,p+i));
+      if(list.every(addr=>huge.some(h=>h.p===addr)))list.forEach(addr=>result.add(addr));
+    }
+    return result;
+  }
   function detect(data,layout={}){
     if(data.length<32768)return;
     const huge=[];
@@ -44,8 +116,10 @@ const HugeDriver=(()=>{
     if(!huge.length)return;
     // Some builds share a small external sample bank and include stale
     // instrument indices. Never let an index alone authorize a sample write.
+    const once=postGameCues(data,huge);
     const slots=new Set();
     for(const h of huge){
+      h.once=once.has(h.p);
       slots.add(h.sample);
       const end=huge.find(other=>other.p>h.sample)?.p;
       if(end&&h.sample>h.p&&end-h.sample<=256&&(end-h.sample)%16===0){
@@ -56,7 +130,8 @@ const HugeDriver=(()=>{
       }
     }
     const waves=[...slots];
-    return {huge,data,layout,waves,base:48,hz:Array.from({length:72},(_,i)=>130.81278*2**(i/12))};
+    const periods=periodsFor(data);
+    return {huge,data,layout,waves,periods,base:48,hz:periods.map(p=>131072/(2048-p))};
   }
   const timings=t=>Array.from({length:16},(_,i)=>t*(i+1));
   function read(engine,n){
@@ -66,7 +141,7 @@ const HugeDriver=(()=>{
     for(const [key,{c,id,wave}] of Object.entries(h.voices)){
       const a=+key;
       const params=c===2?[wave&255,wave>>8,d[a+1]]:c===3?[d[a],0,d[a+3]]:[d[a+2],d[a],d[a+1]];
-      instruments[a]={id,params,length:c===2?d[a]:0,timed:!!(d[a+5]&64),type:Math.max(1,c)};
+      instruments[a]={id,params,length:c===2?d[a]:0,timed:!!(d[a+(c===3?3:5)]&64),type:Math.max(1,c)};
     }
     const tracks=h.rows.map((rows,c)=>{
       const events=[];
@@ -82,7 +157,7 @@ const HugeDriver=(()=>{
         }
         events.push({at,code,tempo:0,voice,cut,prefix:[]});
       }
-      return {events,loop:0};
+      return {events,loop:h.once?null:0};
     });
     return {huge:true,instruments,tracks,times:timings(d[h.p]),flags:0};
   }
@@ -159,6 +234,8 @@ const HugeDriver=(()=>{
         const wave=x+256*y;
         check((wave===old.params[0]+256*old.params[1]||engine.waves.includes(wave))&&wave>=h.sample&&(wave-h.sample)%16===0);
         put(a+2,(wave-h.sample)/16);put(a+1,z);
+      }else if(old.type===3){
+        put(a,x);put(a+3,(z&191)|(v.timed?64:0));
       }else if(old.type===1){
         put(a,y);put(a+1,z);put(a+2,x);
         put(a+5,(d[a+5]&191)|(v.timed?64:0));
@@ -193,6 +270,6 @@ const HugeDriver=(()=>{
     const repeated=h.rows.flat().filter(a=>writes.has(a)).length-changes.filter(([a])=>h.rows.some(r=>r.includes(a))).length;
     return {changes,repeated,shared:[]};
   }
-  return {detect,read,patch,timings,insert};
+  return {detect,read,patch,timings,insert,noiseRegister,instrumentTicks};
 })();
 if(typeof module!=='undefined')module.exports=HugeDriver;

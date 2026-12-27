@@ -110,9 +110,11 @@ function createPianoRoll(){
     hoverX=event.clientX;
     hoverY=event.clientY;
     highlightKey();
+    showListenGuide();
   });
   for(const type of ['pointerleave','pointercancel'])sheet.addEventListener(type,()=>{
     hoverY=null;
+    showListenGuide();
     highlightKey();
   });
   viewport.addEventListener('scroll',highlightKey);
@@ -149,6 +151,21 @@ function createPianoRoll(){
   const tools=$('roll-tools').querySelectorAll('[data-tool]');
   const snap=frame=>unit.value==='beats'
     ?Math.round(Math.round(frame*8/beatSize())*beatSize()/8):frame;
+  const guideLine=part('div','listen-guide');
+  guideLine.hidden=true;
+  let listenPointer=null;
+  function listenFrame(x){
+    if(!displayEnd||x<viewport.getBoundingClientRect().left+keys)return -1;
+    const frame=Math.floor((x-sheet.getBoundingClientRect().left-keys)/scale);
+    return frame<displayEnd?frame:-1;
+  }
+  function showListenGuide(){
+    const frame=hoverY!=null&&listenPointer===null&&sheet.classList.contains('listening')
+      ?listenFrame(hoverX):-1;
+    guideLine.hidden=frame<0;
+    if(frame>=0)guideLine.style.left=keys+frame*scale+'px';
+  }
+  viewport.addEventListener('scroll',showListenGuide);
   let tool='drawing',ctrlHeld=false,sHeld=false;
   function showTool(){
     const active=sHeld?'slicing':ctrlHeld?'selecting':tool;
@@ -157,6 +174,7 @@ function createPianoRoll(){
       sheet.classList.toggle(name,active===name);
       button.setAttribute('aria-pressed',String(active===name));
     }
+    showListenGuide();
   }
   function chooseTool(name){
     tool=name;
@@ -630,20 +648,21 @@ function createPianoRoll(){
       };
     };
   }
-  let listenPointer=null;
   function endListen(e){
     if(listenPointer===null||e.pointerId!=null&&e.pointerId!==listenPointer)return;
     listenPointer=null;
     stop();
+    showListenGuide();
   }
   sheet.addEventListener('pointerdown',e=>{
     if(!sheet.classList.contains('listening')||e.button!==0||!e.isPrimary||e.target.closest('.roll-key,.channel-edge,.channel-boundary'))return;
-    const frame=Math.floor((e.clientX-sheet.getBoundingClientRect().left-keys)/scale);
+    const frame=listenFrame(e.clientX);
     if(frame<0)return;
     e.preventDefault();
     e.stopPropagation();
     sheet.setPointerCapture(e.pointerId);
     listenPointer=e.pointerId;
+    showListenGuide();
     play(frame,true);
   },true);
   for(const type of ['pointerup','pointercancel','lostpointercapture'])sheet.addEventListener(type,endListen);
@@ -855,19 +874,43 @@ function createPianoRoll(){
     guide.disabled=channel===3;
     const [mode,root]=guide.value.split(':');
     const allowed=new Set(guide.disabled?[]:scales[mode]?.map(step=>roots[(+root+step)%12]));
-    function addKey(lane,name){
+    function addKey(lane,name,code){
       if(/^[A-G]#?\d/.test(name)){
         lane.classList.add('piano-key-row');
         if(name.includes('#'))lane.classList.add('sharp');
         if(/^C\d/.test(name))lane.classList.add('octave');
       }
-      lane.append(part('span','roll-key',name));
+      const key=part('span','roll-key',name);
+      lane.append(key);
+      if(!code||code===1)return;
+      key.dataset.pitch=code;
+      key.onpointerdown=e=>{
+        if(e.button!==0)return;
+        e.preventDefault();
+        e.stopPropagation();
+        hoverX=e.clientX;hoverY=e.clientY;
+        highlightKey();
+        // The exposed ends around a black key belong to the adjacent whites.
+        const face=hoverKey?.dataset.pitch?hoverKey:key;
+        const source=playPianoKey(+face.dataset.pitch);
+        if(!source)return;
+        key.setPointerCapture(e.pointerId);
+        face.classList.add('key-down');
+        const earliest=context.currentTime+.14;
+        const release=up=>{
+          if(up.pointerId!==e.pointerId)return;
+          key.removeEventListener('lostpointercapture',release);
+          face.classList.remove('key-down');
+          if(sources.has(source))source.stop(Math.max(earliest,context.currentTime));
+        };
+        key.addEventListener('lostpointercapture',release);
+      };
     }
     const lanes=codes.map(code=>{
       const name=sound(channel,code);
       const lane=part('div','roll-lane');
       if(allowed.has(name.match(/^[A-G]#?/)?.[0]))lane.classList.add('in-scale');
-      addKey(lane,name);
+      addKey(lane,name,code);
       lane.onclick=e=>{
         if(e.target!==lane)return;
         const frame=(e.clientX-lane.getBoundingClientRect().left-keys)/scale;
@@ -915,13 +958,48 @@ function createPianoRoll(){
       }
       (c===3?noise:frag).append(layer);
     });
+    // The instrument number is stable across edits and shared pattern copies.
+    function setVoiceColor(el,id){
+      el.style.setProperty('--voice','var(--instrument-'+id+')');
+      el.style.setProperty('--voice-ink','var(--instrument-'+id+'-ink,white)');
+    }
+    const voices=new Map();
+    if(song.huge&&!$('roll').hidden)for(const e of track.events){
+      if(e.code===1)continue;
+      const id=song.instruments[e.voice]?.id;
+      if(id)voices.set(e.voice,id);
+    }
+    const legend=$('voice-legend');
+    legend.hidden=voices.size===0;
+    legend.replaceChildren();
+    if(!legend.hidden){
+      legend.append(part('span','voice-label','Instrument'));
+      for(const [voice,id] of [...voices].sort((a,b)=>a[1]-b[1])){
+        const item=part('button','voice-id',id);
+        item.type='button';
+        item.setAttribute('aria-label','Instrument '+id);
+        item.setAttribute('aria-haspopup','dialog');
+        item.setAttribute('aria-controls','instrument');
+        item.onclick=()=>{
+          keySounds.set(track,{voice});
+          openSound(channel,false,voice);
+        };
+        setVoiceColor(item,id);
+        legend.append(item);
+      }
+    }
     const colors=new Map();
     track.events.forEach((e,i)=>{
       const name=sound(channel,e.code);
       const block=part('button','roll-note',name);
       const description=beats?name+', beat '+(1+units(starts[i]))+', '+units(duration(e))+' beats':name+', frame '+starts[i]+', '+duration(e)+' frames';
       block.setAttribute('aria-label',description+(track.loop===i?', loop start':'')+(e.noteSound?', custom sound':''));
-      if(e.noteSound && e.code!==1){
+      if(!legend.hidden&&e.code!==1&&voices.has(e.voice)){
+        const id=voices.get(e.voice);
+        block.dataset.instrument=id;
+        setVoiceColor(block,id);
+        block.setAttribute('aria-label',description+', instrument '+id);
+      }else if(e.noteSound && e.code!==1){
         const key=e.noteSound.join(',');
         if(!colors.has(key))colors.set(key,colors.size);
         block.dataset.sound=colors.get(key)%5;
@@ -945,7 +1023,8 @@ function createPianoRoll(){
     seek(startFrame>=length?0:startFrame);
     line=part('div','roll-line');
     line.hidden=true;
-    frag.append(line);
+    frag.append(line,guideLine);
+    showListenGuide();
     sheet.replaceChildren(frag);
     keyRows=sheet.querySelectorAll('.roll-lane:not(.roll-rests) .roll-key');
     highlightKey();
@@ -976,6 +1055,7 @@ function createPianoRoll(){
     $('beat-setting').hidden=!show||unit.value!=='beats';
     for(const id of ['roll','note-sound','roll-zoom','scale-label','roll-unit','roll-tools'])$(id).hidden=!show;
     $('sequence-view').setAttribute('aria-pressed',String(!show));
+    if(!show)$('voice-legend').hidden=true;
     $('roll-view').setAttribute('aria-pressed',String(show));
     if(show){draw();center();}
     else cells[row][channel].scrollIntoView({block:'nearest',inline:'nearest'});
