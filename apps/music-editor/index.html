@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="favicon.svg?v=3" type="image/svg+xml">
 <title>GB ASM Music Editor</title>
-<link rel="stylesheet" href="music-Editor.css?v=52">
+<link rel="stylesheet" href="music-Editor.css?v=20261227-2">
 <link rel="stylesheet" href="../trep/assembly.css">
 <link rel="stylesheet" href="../../assets/styles/tooltips.css">
 <script defer src="../../assets/scripts/tooltips.js"></script>
@@ -17,7 +17,7 @@
   </a>
   <button id="new">New song</button>
   <button id="load" title="Open a .gb file with optional .sym, .map or .trep.json metadata">Open .gb</button><input id="rom" type="file" accept=".gb,.sym,.map,.json" multiple hidden>
-  <select id="song" aria-label="Song in game file" disabled><option>Song</option></select>
+  <select id="song" data-no-tooltip aria-label="Song in game file" disabled><option>Song</option></select>
   <select id="extension" aria-label="Save file extension"><option>.asm</option><option>.s</option></select>
   <button id="save" class="primary">Save</button>
 </header>
@@ -26,7 +26,7 @@
     <div class="fx-heading">
       <h2 id="fx-title">Sound effects</h2>
       <output id="fx-duration"></output>
-      <button id="fx-close" aria-label="Close sound effects"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button id="fx-close" data-no-tooltip aria-label="Close sound effects"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <p id="fx-status" role="status"></p>
     <div id="effects">
@@ -48,7 +48,7 @@
         <label id="fx-wave-label">Waveform<select id="fx-wave"><option>Triangle</option><option>Saw</option><option>Square</option></select></label>
       </div>
       <div class="step-heading"><h2>Steps</h2><output id="step-position"></output></div>
-      <div class="buttons" id="fx-steps" title="Select a step to edit its sound"></div>
+      <div class="buttons" id="fx-steps" data-no-tooltip></div>
       <div class="sound-caption"><strong id="fx-graph-name"></strong><small id="fx-graph-scale"></small></div>
       <svg id="fx-graph" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
         <defs><pattern id="fx-grid" width="40" height="20" patternUnits="userSpaceOnUse"><path d="M40 0H0V20" fill="none" stroke="#35516a"/></pattern></defs>
@@ -112,6 +112,7 @@
           <button id="redo-note" aria-label="Redo" title="Redo (Ctrl/Cmd+Shift+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l6 6-6 6m6-6H10a6 6 0 0 0-6 6v2"/></svg></button>
         </div>
         <div class="roll-tools" id="roll-tools" role="group" aria-label="Piano roll tools" hidden>
+          <button id="insert-row" title="Insert rest before selection (Insert)" aria-label="Insert before selection"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4v16M7 12h14m-5-5 5 5-5 5M7 5h6m-3-3v6"/></svg></button>
           <button id="roll-draw" aria-label="Draw" title="Draw (P)" data-tool="drawing" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1-5L17 3a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20zM14 6l4 4"/></svg></button>
           <button id="roll-erase" aria-label="Erase" title="Erase without shifting notes (E)" data-tool="erasing" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15 14 4a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L11 21H8l-5-5zM8 10l7 7M10 21h11"/></svg></button>
           <button id="roll-multi" aria-label="Select" title="Select (hold Ctrl/Cmd)" data-tool="selecting" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V3h4m4 0h2m4 0h4v4m0 4v2m0 4v4h-4m-4 0h-2m-4 0H3v-4m0-4v-2"/></svg></button>
@@ -119,7 +120,8 @@
           <button id="roll-listen" aria-label="Audition" title="Hold to play from the pointer (A)" data-tool="listening" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
         </div>
         <label id="scale-label" hidden>Scale <select id="roll-scale" title="Highlight pitches in this scale"><option value="">Off</option></select></label>
-        <select id="roll-unit" aria-label="Timeline units" hidden><option value="beats">Beats</option><option value="frames">Frames</option></select>
+        <select id="roll-unit" data-no-tooltip aria-label="Timeline units" hidden><option value="beats">Beats</option><option value="frames">Frames</option></select>
+        <label id="tick-setting" hidden>Ticks per row <input id="tick-count" type="number" min="1" max="32"></label>
         <span id="beat-setting" hidden title="Grid spacing updates when you apply the tempo to the song">Frames per beat <output id="beat-length">30</output></span>
         <label id="roll-zoom" title="Ctrl or Cmd + mouse wheel over the piano roll" hidden>Zoom <input type="range" min="2" max="18" value="6" aria-label="Pixels per frame"></label>
       </div>
@@ -174,9 +176,20 @@
         <strong>Duty cycle</strong>
         <div id="duty" role="group" aria-label="Duty cycle"></div>
         <label>Initial volume <output id="volume-value" for="volume"></output><input type="range" min="0" max="15" id="volume"></label>
-        <label>Volume sweep <output id="sweep-value" for="sweep"></output><input type="range" min="-7" max="7" id="sweep" title="Negative fades out, positive fades in. Zero holds the volume."></label>
+        <label>Envelope <select id="fade-direction"><option value="0">Fade out</option><option value="8">Fade in</option></select></label>
+        <label>Step time <output id="sweep-value" for="sweep"></output><input type="range" min="0" max="7" id="sweep"></label>
       </div>
+  <div id="length-controls">
+    <label><input id="timed" type="checkbox"> Limit duration <output id="length-ms"></output></label>
+    <input type="range" id="length-limit" aria-label="Length counter" min="0" max="63">
+  </div>
+  <div id="pitch-sweep">
+    <label>Pitch sweep<select id="sweep-direction"><option value="0">Up</option><option value="8">Down</option></select></label>
+    <label>Period<select id="sweep-time"><option value="0">Off</option><option value="1">8 ms</option><option value="2">16 ms</option><option value="3">23 ms</option><option value="4">31 ms</option><option value="5">39 ms</option><option value="6">47 ms</option><option value="7">55 ms</option></select></label>
+    <label>Shift<select id="sweep-shift"><option value="0">Off</option><option value="1">1/2</option><option value="2">1/4</option><option value="3">1/8</option><option value="4">1/16</option><option value="5">1/32</option><option value="6">1/64</option><option value="7">1/128</option></select></label>
+  </div>
   <div id="wave-controls">
+    <label>Samples<input id="wave-hex" maxlength="32" spellcheck="false" autocomplete="off"></label>
     <label>Waveform<select id="waveform"></select></label>
     <label>Output level<select id="level"><option>Silent</option><option>100%</option><option>50%</option><option>25%</option></select></label>
   </div>
@@ -186,7 +199,7 @@
   </details>
     </div>
   </div>
-  <p id="sound-export" hidden>These notes need extra instrument commands. Export the song as assembly to keep this change.</p>
+  <p id="sound-export" hidden>Extra instrument commands need free space from a matching map file or assembly export.</p>
   <div class="sound-actions">
     <button id="preview-sound" title="Play sound" aria-label="Play sound"><svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><path d="M5 2L18 10L5 18Z"/></svg></button>
     <select id="test-pitch" aria-label="Preview pitch"><option value="">From sequence</option><option value="26">C3</option><option value="50">C4</option><option value="74">C5</option></select>
@@ -194,15 +207,16 @@
     <button id="cancel-params">Cancel</button><button id="apply-params" class="primary">Apply sound</button>
   </div>
 </dialog>
-<script src="audio-layout.js?v=2"></script>
-<script src="engine.js?v=11"></script>
-<script src="piano-roll.js?v=29"></script>
+<script src="audio-layout.js?v=20261227-1"></script>
+<script src="huge.js"></script>
+<script src="engine.js?v=12"></script>
+<script src="piano-roll.js?v=20261227-2"></script>
 <script src="../trep/editor-dialog.js?v=3"></script>
-<script src="music-Editor.js?v=49"></script>
-<script src="rom-effects.js?v=5"></script>
+<script src="music-Editor.js?v=20261227-1"></script>
+<script src="rom-effects.js?v=20261227-1"></script>
 <script src="../trep/assembly.js"></script>
 <script src="effects.js?v=12"></script>
 <script src="session.js?v=10"></script>
-<script src="trep-patches.js?v=3"></script>
+<script src="trep-patches.js?v=20261227-1"></script>
 <script src="trep-view.js?v=20261223-17"></script>
 </html>

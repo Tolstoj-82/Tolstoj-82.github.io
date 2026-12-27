@@ -19,8 +19,13 @@
     let piano=false,effects=false;
     const huge=usesHuge(detail);
     document.getElementById('audio-engine-hint').hidden=!huge;
-    if(!huge)try{
+    try{
       const engine=GBMusicEngine.tables(detail.bytes,detail.audio);
+      if(huge&&!engine.huge)throw Error('Unsupported hUGE layout.');
+      if(engine.huge){
+        piano=true;
+        document.getElementById('audio-engine-hint').hidden=true;
+      }
       effects=readRomEffects(engine).length>0;
       for(let n=1;engine.index&&n<=17;n++){
         try{GBMusicEngine.songAt(engine,n);piano=true;break;}
@@ -39,7 +44,7 @@
   function openAudio(){
     frame=document.createElement('iframe');
     frame.id='trep-audio';
-    frame.title='TREP 2.0 Music Editor';
+    frame.setAttribute('aria-label','TREP 2.0 Music Editor');
     frame.src='../music-editor/index.html?trep';
     frame.addEventListener('load',()=>{
       const pipe=new MessageChannel();

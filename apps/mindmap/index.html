@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mind Mapper</title>
 <link rel="icon" href="map.svg">
-<link rel="stylesheet" href="style.css?v=20261222-1">
+<link rel="stylesheet" href="style.css?v=20261227-2">
 <link rel="stylesheet" href="../../assets/styles/language-switch.css">
 <link rel="stylesheet" href="../../assets/styles/tooltips.css">
 <script defer src="../../assets/scripts/tooltips.js"></script>
@@ -30,7 +30,7 @@
  <button id="redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
  <div class="export">
   <button id="export" aria-expanded="false" aria-controls="formats">File ▾</button>
-  <div id="formats" hidden>
+  <div id="formats" data-no-tooltip hidden>
    <button id="compactFresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 13h6m-3-3v6"/></svg>New map</button>
    <button id="saveLocal">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h12l5 5v13H3V3zM8 3v6h8V3M7 21v-8h10v8"/></svg>
@@ -159,7 +159,7 @@
   <div class="actions"><button type="button" id="cancelBatch">Cancel</button><button class="primary">Apply</button></div>
  </form>
 </dialog>
-<dialog id="touchMenu" aria-labelledby="touchTitle">
+<dialog id="touchMenu" data-no-tooltip aria-labelledby="touchTitle">
  <h2 id="touchTitle"></h2>
  <div id="touchActions"></div>
  <button id="closeTouchMenu">Cancel</button>
@@ -197,5 +197,5 @@
  <div class="actions"><button id="closeLocal">Close</button></div>
 </dialog>
 <script src="language.js?v=20261222-1"></script>
-<script src="map.js?v=20261222-1"></script>
+<script src="map.js?v=20261227-2"></script>
 </html>

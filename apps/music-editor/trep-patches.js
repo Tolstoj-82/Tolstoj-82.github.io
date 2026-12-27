@@ -3,7 +3,8 @@
 // Preview a fixed-layout edit on a private copy. Never relocate lists or write
 // executable routines. Re-read the result before offering it to TREP.
 function trepAudioPatch(fx){
-  const copy=engine.data.slice(),writes=new Map();
+  if(!fx&&song.huge)return HugeDriver.patch(engine,romSong,song);
+  const copy=Uint8Array.from(engine.data),writes=new Map();
   function requireFit(ok){
     if(!ok)throw Error('This change needs a different ROM layout. Export the assembly instead.');
   }
@@ -13,6 +14,10 @@ function trepAudioPatch(fx){
       throw Error('Repeated steps share a ROM address. Use matching values or export the assembly.');
     writes.set(at,value);
     copy[at]=value;
+  }
+  if(!fx)for(const [addr,bytes] of Object.entries(song.waveEdits??{})){
+    requireFit(engine.waves.includes(+addr)&&bytes.length===16);
+    bytes.forEach((b,i)=>put(+addr+i,b));
   }
   const trial={...engine,data:copy};
   let repeated=0,shared=[];
@@ -65,9 +70,16 @@ function trepAudioPatch(fx){
     const timing=M.timingPatch(engine,romSong,song.times);
     shared=timing.shared;
     for(const [at,value] of timing.writes)put(at,value);
+    const moved=new Set();
     original.tracks.forEach((track,c)=>{
       const edited=compiled.tracks[c];
-      requireFit(track.loop===edited.loop&&track.events.length===edited.events.length);
+      if(track.loop!==edited.loop||track.events.length!==edited.events.length||
+         track.events.some((e,i)=>e.prefix.length!==edited.events[i].prefix.length||
+           (e.tempo!==edited.events[i].tempo&&e.prefix.at(-1)!==160+e.tempo))){
+        moved.add(c);
+        M.relocateTrack(trial,romSong,c,edited,put);
+        return;
+      }
       track.events.forEach((e,i)=>{
         const next=edited.events[i];
         if(e.code!==next.code)put(e.offset,next.code);
@@ -90,7 +102,10 @@ function trepAudioPatch(fx){
       t.events.forEach((e,i)=>{
         const expected=compiled.tracks[c].events[i];
         if(e.code!==expected.code||e.tempo!==expected.tempo||
-            String(instrument(e,null))!==String(instrument(expected,null)))repeated++;
+            String(instrument(e,null))!==String(instrument(expected,null))){
+          requireFit(!moved.has(c));
+          repeated++;
+        }
       });
     });
   }

@@ -3,6 +3,7 @@
 // The music and effects tables are independent. Require the matching
 // effect dispatch layout before interpreting any of the register tables.
 function readRomEffects(engine,divider=0){
+  if(engine.huge)return [];
   const d=engine.data;
   const shift=(engine.layout?.effectTable??0x6480)-0x6480;
   if(0x6900+shift>0x8000)return [];

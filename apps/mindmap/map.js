@@ -90,7 +90,9 @@ function placePanel(panel,anchor){
  let x=right,y=r.top;
  if(panel.classList.contains('choices')||anchor.closest('header')||right+w>innerWidth-8&&left<8){
   x=r.left+(r.width-w)/2;
-  y=r.bottom+8+h<=innerHeight-8?r.bottom+8:r.top-h-8;
+  // Keep the hover path continuous between the node and its menu.
+  const gap=panel.classList.contains('choices')?-2:8;
+  y=r.bottom+gap+h<=innerHeight-8?r.bottom+gap:r.top-h-gap;
  }else if(right+w>innerWidth-8)x=left;
  Object.assign(panel.style,{margin:'0',inset:'auto',left:clamp(x,innerWidth-w)+'px',top:clamp(y,innerHeight-h)+'px'});
 }
@@ -151,13 +153,11 @@ function describeNode(el,name){
   ['.add-child',t('Add to')+' '+name],['.remove',t('Remove')+' '+name]
  ]){
   const btn=el.querySelector(selector);
-  if(btn){if(!btn.closest('.choices'))btn.title=title;btn.setAttribute('aria-label',title)}
+  if(btn){if(!btn.closest('.choices')&&!btn.matches('button.name'))btn.title=title;btn.setAttribute('aria-label',title)}
  }
 }
 let activeActions;
-let closeActionsTimer;
 function closeActions(){
- clearTimeout(closeActionsTimer);
 
  if(!activeActions)return;
  activeActions.querySelector('.more').setAttribute('aria-expanded','false');
@@ -244,19 +244,13 @@ function parentControl(el,node,parent){
  grip.childBox=el;
  el.addEventListener('pointerenter',()=>grip.classList.add('from-node'));
  el.addEventListener('pointerleave',()=>grip.classList.remove('from-node'));
- // Keep the endpoint reachable across a parent's overlapping controls.
- let hideTimer;
  grip.showEndpoint=()=>{
-  clearTimeout(hideTimer);
   grip.classList.add('visible');
   grip.connector.classList.add('active-link');
  };
  grip.hideEndpoint=()=>{
-  clearTimeout(hideTimer);
-  hideTimer=setTimeout(()=>{
-   grip.classList.remove('visible');
-   grip.connector.classList.remove('active-link');
-  },300);
+  grip.classList.remove('visible');
+  grip.connector.classList.remove('active-link');
  };
  grip.onpointerenter=grip.showEndpoint;
  grip.onpointerleave=grip.hideEndpoint;
@@ -366,7 +360,7 @@ function controls(el,node,parent){
  if(parent)parentControl(el,node,parent);
  resizeControl(el,node);
  const actions=document.createElement('div'),choices=document.createElement('div');
- actions.className='node-actions';choices.className='choices';choices.hidden=true;
+ actions.className='node-actions';choices.className='choices';choices.setAttribute('data-no-tooltip','');choices.hidden=true;
  el.append(actions);
  const more=button(actions,'','',null,'more');
  const dots=vector('svg',{width:18,height:18,'aria-hidden':true});
@@ -376,7 +370,6 @@ function controls(el,node,parent){
  choices.popover='manual';
  actions.append(choices);
  function open(){
-  clearTimeout(closeActionsTimer);
   if(activeActions===actions)return;
   closeActions();activeActions=actions;
   more.setAttribute('aria-expanded','true');
@@ -389,13 +382,9 @@ function controls(el,node,parent){
   if(activeActions===actions&&e.pointerType!=='mouse')closeActions();
   else open();
  };
- actions.onpointerenter=actions.onfocusin=()=>{
-  if(activeActions===actions)clearTimeout(closeActionsTimer);
- };
- actions.onpointerleave=e=>{
+ el.onpointerleave=e=>{
   if(e.pointerType!=='mouse'||activeActions!==actions||origin)return;
-  clearTimeout(closeActionsTimer);
-  closeActionsTimer=setTimeout(closeActions,450);
+  closeActions();
  };
  actions.onfocusout=e=>{
   if(activeActions===actions&&!actions.contains(e.relatedTarget)&&!origin)closeActions();
@@ -443,7 +432,6 @@ function controls(el,node,parent){
  for(const [selector,text] of [['.add-child','Add idea'],['.star',node.highlight?'Remove highlight':'Highlight branch'],['.strike',node.skip?'Remove strikethrough':'Strikethrough'],['.node-settings','Node settings'],['.ungroup','Ungroup'],['.remove','Remove']]){
   const btn=choices.querySelector(selector);
   if(!btn)continue;
-  btn.dataset.tip=t(text);
   btn.setAttribute('aria-label',t(text));
   btn.append(document.createTextNode(t(text)));
  }
@@ -769,9 +757,10 @@ function render(pinPositions=false){
     label.title=t('Click again to edit');
    }
   },'name');
+  label.setAttribute('data-no-tooltip','');
   label.onblur=()=>{
    el.classList.remove('focused');
-   label.title=t('Edit')+' '+node.name;
+   label.removeAttribute('title');
   };
   nodeElements.set(node,el);
   if(excluded){
@@ -1067,7 +1056,7 @@ $('#touchMore').onclick=()=>{
  const list=$('#touchActions');
  list.replaceChildren();
  function action(text,fn){
-  button(list,text,text,()=>{$('#touchMenu').close();fn()});
+  button(list,text,text,()=>{$('#touchMenu').close();fn()}).removeAttribute('title');
  }
  if(node.frame){
   action(t('Select group'),()=>activateFrame(node.frame));
@@ -1083,7 +1072,7 @@ $('#touchMore').onclick=()=>{
  });
  if(node.width||node.height)action(t('Reset size'),()=>el.querySelector('.resize').ondblclick());
  for(const btn of el.querySelectorAll('.choices button:not(.add-child)')){
-  action(btn.dataset.tip,()=>btn.click());
+  action(btn.getAttribute('aria-label'),()=>btn.click());
  }
  const menu=$('#touchMenu'),anchor=$('#touchMore').getBoundingClientRect();
  const above=anchor.top-16,below=innerHeight-anchor.bottom-16;

@@ -18,8 +18,8 @@
       <header class="site-header-bar">
         <span>TREP 2.0 <span class="site-header-meta">2023–2026 Tolstoj</span></span>
         <nav id="workspaces" hidden aria-label="Workspace">
-          <button type="button" data-view="rom" aria-pressed="true" aria-label="ROM Editor" title="ROM Editor"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3H10a2 2 0 0 0 4 0H18V21H6Z M3 6H6M3 10H6M3 14H6M3 18H6 M18 6H21M18 10H21M18 14H21M18 18H21"/></svg><span>ROM Editor</span></button>
-          <button type="button" data-view="piano" aria-pressed="false" aria-label="Music Editor" title="Music Editor"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4h20v16H2z M9 4v16 M16 4v16 M8 4v9h2V4 M15 4v9h2V4"/></svg><span>Music Editor</span></button>
+          <button type="button" data-view="rom" aria-pressed="true" aria-label="ROM Editor"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3H10a2 2 0 0 0 4 0H18V21H6Z M3 6H6M3 10H6M3 14H6M3 18H6 M18 6H21M18 10H21M18 14H21M18 18H21"/></svg><span>ROM Editor</span></button>
+          <button type="button" data-view="piano" aria-pressed="false" aria-label="Music Editor"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 4h20v16H2z M9 4v16 M16 4v16 M8 4v9h2V4 M15 4v9h2V4"/></svg><span>Music Editor</span></button>
         </nav>
       </header>
       <div id="wrapper2" style="text-align: center;">
@@ -54,7 +54,7 @@
       
       <div id="wrapper" style="display: none;">
 
-        <p id="audio-engine-hint" role="status" hidden>This ROM uses the hUGE sound engine. The Music Editor is unavailable.</p>
+        <p id="audio-engine-hint" role="status" hidden>This hUGE layout is not supported by the Music Editor.</p>
         <div class="gg-section-heading">
           <label id="ggCodeModeLabel" for="ggCode"><b>Game Genie Code</b></label>
           <span class="info-tooltip" tabindex="0" aria-label="Game Genie code format information">i
@@ -187,7 +187,7 @@
           <b>Log (newest on top)</b><br>
           <ul id="log" aria-live="polite"></ul>
         </p>
-        <button id="openModalButton" aria-label="Open sidebar" aria-expanded="false">&#9776;</button>
+        <button id="openModalButton" data-no-tooltip aria-label="Open sidebar" aria-expanded="false">&#9776;</button>
 
         <div id="modalOverlay">
           <div id="modalContent">
@@ -592,7 +592,7 @@
       <div id="tileModal" class="dialog-container" style="display: none;">
           <div class="dialog-box" id="dialog-box">
               <div class="tile-editor-text" id="tile-editor-text">Tile Editor</div>
-              <button id="closeTileEditorButton" class="modal-close-button" type="button" aria-label="Discard changes and close">&times;</button>
+              <button id="closeTileEditorButton" class="modal-close-button" data-no-tooltip type="button" aria-label="Discard changes and close">&times;</button>
               <input type="range" id="pixelSizeSlider" min="4" max="30" value="8" aria-label="Tile zoom" />
               <output id="pixelSizeValue" for="pixelSizeSlider">8×</output>
               <br>
@@ -622,7 +622,7 @@
       <!-- Background Map Editor (Modal) -->  
       <div id="BG-myModal" class="BG-modal">
         <div class="BG-modal-content">
-          <button id="closeBGMapButton" class="modal-close-button" type="button" aria-label="Discard changes and close">&times;</button>
+          <button id="closeBGMapButton" class="modal-close-button" data-no-tooltip type="button" aria-label="Discard changes and close">&times;</button>
           <div class="BG-map-toolbar">
             <button id="openBGMapSettings" class="secondary" type="button">Create copy…</button>
             <p id="BGMapExportNotice" class="gg-codes-inline-warning" hidden>Dimensions or tileset changed. This version is export-only and will not overwrite the ROM.</p>
@@ -710,7 +710,7 @@
             <b id="assemblyCodeTitle">Assembly</b>
             <span id="assemblyCodeAddress" class="assembly-code-address"></span>
           </div>
-          <button id="closeAssemblyCode" class="modal-close-button" type="button" aria-label="Close assembly code">&times;</button>
+          <button id="closeAssemblyCode" class="modal-close-button" data-no-tooltip type="button" aria-label="Close assembly code">&times;</button>
         </div>
         <pre id="assemblyCodeOutput" class="assembly-code-output" tabindex="0"></pre>
       </dialog>
@@ -758,7 +758,7 @@
       <dialog id="tileImportDialog" class="tile-import-dialog">
         <div id="tileImportDragHandle" class="tile-import-drag-handle">
           <b id="tileImportTitle">Import tiles</b>
-          <button id="closeTileImportDialog" class="modal-close-button" type="button" aria-label="Close">&times;</button>
+          <button id="closeTileImportDialog" class="modal-close-button" data-no-tooltip type="button" aria-label="Close">&times;</button>
         </div>
         <div id="tileImportInfo" class="tile-import-info"></div>
         <div id="tileImportGrid" class="tile-import-grid"></div>
@@ -791,9 +791,10 @@
 
     <!-- JAVA SCRIPT FILES -->
     <!-- OLD -->
-    <script src="../music-editor/audio-layout.js?v=2"></script>
-    <script src="../music-editor/engine.js?v=9"></script>
-    <script src="../music-editor/rom-effects.js?v=5"></script>
+    <script src="../music-editor/audio-layout.js?v=20261227-1"></script>
+    <script src="../music-editor/huge.js"></script>
+    <script src="../music-editor/engine.js?v=12"></script>
+    <script src="../music-editor/rom-effects.js?v=20261227-1"></script>
     <script src="editor-dialog.js?v=3"></script>
     <script src="hexeditor.js?v=20261223-8"></script>
     <script src="tileEditor.js?v=20261223-8"></script>
@@ -805,7 +806,7 @@
     <script src="assembly.js"></script>
     <script src="codeBrowser.js?v=20261223-1"></script>
 
-    <script src="audio-workspace.js?v=20261223-10"></script>
+    <script src="audio-workspace.js?v=20261227-1"></script>
     <script src="rom-session.js?v=20261223-8"></script>
 
   </body>

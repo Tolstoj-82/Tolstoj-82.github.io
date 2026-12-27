@@ -231,3 +231,68 @@ test('pitch viewport prioritizes visible notes over the opening pitch',()=>{
   assert.equal(bestPitchWindow([3,1,1,0,0,0],3),0);
   assert.equal(bestPitchWindow([1,0,0,0,0,4],3),3);
 });
+
+for(const size of [19,21])test('hUGE '+size+' byte header preserves pattern commands and shared data',()=>{
+  const H=require('./huge.js');
+  const d=new Uint8Array(32768),p=0x4000;
+  const word=(a,v)=>{d[a]=v;d[a+1]=v>>8;};
+  d[p]=5;word(p+1,p+size);d[p+size]=4;
+  for(const [i,a] of [0x4800,0x4900,0x4a00].entries())word(p+11+2*i,a);
+  word(p+size-2,0x5000);
+  for(let c=0;c<4;c++){
+    const order=0x4040+c*4,pattern=0x4100+c*192;
+    word(p+3+c*2,order);
+    word(order,pattern);word(order+2,pattern);
+    for(let i=0;i<64;i++)d[pattern+i*3]=90;
+    d[pattern]=18;d[pattern+1]=0x1e;d[pattern+2]=3;
+  }
+  const engine=M.tables(d),song=M.songAt(engine,1);
+  assert.equal(engine.huge.length,1);
+  assert.deepEqual(H.patch(engine,1,song).changes,[]);
+  const inserted=H.insert(engine,1,song,0,0);
+  const shifted=d.slice();
+  for(const [a,,v] of H.patch(engine,1,inserted).changes)shifted[a]=v;
+  assert.deepEqual([...shifted.slice(0x4100,0x4106)],[90,0,0,18,0x1e,3]);
+  assert.equal(d[0x4100],18);
+  d[0x4100+63*3+1]=1;
+  assert.throws(()=>H.insert(engine,1,song,0,0),/last row/);
+  d[0x4100+63*3+1]=0;
+  song.tracks[0].events[0].code=40;
+  song.instruments[0x4800].params=[0x90,0x25,0x80];
+  song.instruments[0x4800].timed=true;
+  song.waveEdits={20480:Array(16).fill(123)};
+  song.times=M.scaledTimes(song,1.25).times;
+  const copy=d.slice(),patch=H.patch(engine,1,song);
+  assert.equal(patch.repeated,1);
+  for(const [a,old,v] of patch.changes){assert.equal(copy[a],old);copy[a]=v;}
+  const after=M.songAt(M.tables(copy),1);
+  assert.equal(after.times[0],4);
+  assert.equal(after.tracks[0].events[0].code,40);
+  assert.equal(after.tracks[0].events[0].cut,3);
+  assert.equal(copy[0x4101],0x1e);
+  assert.deepEqual(after.instruments,song.instruments);
+  assert.equal(copy[0x500f],123);
+  song.waveEdits={20496:Array(16).fill(0)};
+  assert.throws(()=>H.patch(engine,1,song));
+  word(0x4040,0x7fff);
+  assert.equal(H.detect(d),undefined);
+});
+
+test('channel insertion relocates only the selected list and keeps the loop and other songs',()=>{
+  const data=fixture(),before=Buffer.from(data);
+  const {parseRgbdsSymbols,audioLayoutFromSymbols}=require('./audio-layout.js');
+  const layout=audioLayoutFromSymbols(parseRgbdsSymbols('', 'ROMX bank #1:\n EMPTY: $7800-$78ff'));
+  const engine=M.tables(data,layout),track=M.songAt(engine,1).tracks[0];
+  const other=M.songAt(engine,2);
+  for(let i=0;i<3;i++){
+    track.events.splice(1,0,{code:1,tempo:1,prefix:[]});
+    track.loop++;
+    M.relocateTrack(engine,1,0,track,(a,v)=>data[a]=v);
+    const read=M.songAt(engine,1).tracks[0];
+    assert.equal(read.loop,track.loop);
+    assert.deepEqual(read.events.map(e=>e.code),track.events.map(e=>e.code));
+    assert.deepEqual(M.songAt(engine,2),other);
+  }
+  assert.deepEqual(data.slice(0x7100,0x7180),before.slice(0x7100,0x7180));
+  assert.throws(()=>M.relocateTrack(M.tables(before),1,0,track,()=>{}),/free space/);
+});

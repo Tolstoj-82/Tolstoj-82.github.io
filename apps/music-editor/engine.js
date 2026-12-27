@@ -32,8 +32,12 @@ const GBMusicEngine = (() => {
     const length=cycle?lead+cycle*Math.max(1,Math.ceil((once-lead)/cycle)):once;
     return {tracks,length,lead,cycle};
   }
+  const driver=typeof module!=='undefined'?require('./huge.js'):HugeDriver;
   function tables(data,metadata={}){
+    const detected=driver.detect(data,metadata);
+    if(detected)return detected;
     const layout={};
+    if(metadata.freeRanges)layout.freeRanges=metadata.freeRanges;
     if(metadata.songTitles)layout.songTitles=metadata.songTitles;
     for(const key of ['songTable','pitchTable','noiseTable','effectTable','defaultWave','alternateWave','clearWave','gameOverWave']){
       if(metadata[key]===undefined)continue;
@@ -211,16 +215,71 @@ const GBMusicEngine = (() => {
     'Rocket Blastoff','2-Player Results'
   ];
   function songTitle(engine,n){
+    if(engine.huge)return engine.layout.songTitles?.[engine.huge[n-1].p]||'hUGE '+n;
     const header=engine.index && word(engine.data,engine.index+(n-1)*2);
     return engine.layout.songTitles?.[header] || titles[n] || 'Song '+n;
   }
   function songAt(engine,n){
+    if(engine.huge)return driver.read(engine,n);
     check(Number.isInteger(n)&&n>=1&&n<=17,'Select a song from 1 to 17.');
     check(engine.index,'No compatible song table.');
     return readSong(engine.data,word(engine.data,engine.index+(n-1)*2),true);
   }
+  // RGBDS EMPTY ranges are half-open here. Only use clean padding or
+  // a block previously allocated by this editor for the same channel.
+  function relocateTrack(engine,n,c,track,put){
+    const {data,index,layout}=engine;
+    const field=address(word(data,index+2*(n-1))+3+2*c);
+    const current=word(data,field);
+    const pair=v=>[v&255,v>>8];
+    const parts=[[]];
+    let tempo;
+    track.events.forEach((event,i)=>{
+      if(i&&track.loop===i){parts.push([]);tempo=undefined;}
+      const bytes=parts.at(-1);
+      for(let j=0;event.prefix[j]===157;j+=4)bytes.push(...event.prefix.slice(j,j+4));
+      if(tempo!==event.tempo||event.code===164)bytes.push(160+event.tempo);
+      tempo=event.tempo;
+      bytes.push(event.code);
+    });
+    const listSize=parts.length*2+(track.loop===null?2:4);
+    const size=8+listSize+parts.reduce((s,p)=>s+p.length+1,0);
+    const gaps=[];
+    for(const [lo,hi] of layout.freeRanges??[]){
+      check(Number.isInteger(lo)&&Number.isInteger(hi)&&lo>=0x4000&&lo<hi&&hi<=0x8000,'Invalid free range.');
+      let a=lo;
+      while(a+8<=hi&&data[a]===84&&data[a+1]===82&&data[a+2]===80){
+        const length=word(data,a+5);
+        if(length<8||a+length>hi)break;
+        if(current===a+8&&word(data,a+3)===field&&data[a+7]===1){
+          if(length>=size)gaps.push({a,capacity:length,owned:true});
+          else if(a+size<=hi&&data.subarray(a+length,hi).every(b=>b===0||b===255))
+            gaps.push({a,capacity:size,owned:true});
+        }
+        a+=length;
+      }
+      if(hi-a>=size&&[0,255].includes(data[a])&&data.subarray(a,hi).every(b=>b===data[a]))
+        gaps.push({a,capacity:size,owned:false});
+    }
+    const gap=gaps.find(g=>g.owned)??gaps[0];
+    check(gap,'This channel needs '+size+' bytes of contiguous free space in bank 1. Load the matching RGBDS .map file or export assembly.');
+    const {a,capacity}=gap,base=a+8;
+    let ptr=base+listSize;
+    const out=[84,82,80,...pair(field),...pair(capacity),1];
+    for(const part of parts){out.push(...pair(ptr));ptr+=part.length+1;}
+    if(track.loop===null)out.push(0,0);
+    else out.push(255,255,...pair(base+2*(parts.length-1)));
+    for(const part of parts)out.push(...part,0);
+    out.forEach((v,i)=>put(a+i,v));
+    pair(base).forEach((v,i)=>put(field+i,v));
+  }
   function scaledTimes(song,ratio){
     check(Number.isFinite(ratio)&&ratio>0,'Choose a positive tempo.');
+    if(song.huge){
+      const exact=song.times[0]/ratio,t=Math.round(exact);
+      check(t>=1&&t<=32,'Choose a tempo between 1 and 32 ticks per row.');
+      return {times:driver.timings(t),rounded:t!==exact};
+    }
     const used=new Set(song.tracks.flatMap(track=>track.events.map(e=>e.tempo)));
     let rounded=false;
     const times=song.times.map((frames,i)=>{
@@ -358,6 +417,6 @@ const GBMusicEngine = (() => {
     check(song.tracks[channel].events.length,'No notes in this section.');
     return song;
   }
-  return {empty,scaledTimes,timingPatch,timeline,names,fps,hex,tables,noiseHit,noiseGenerator,keyCode,pitch,songTitle,songAt,decode,encode,parse};
+  return {empty,relocateTrack,scaledTimes,timingPatch,timeline,names,fps,hex,tables,noiseHit,noiseGenerator,keyCode,pitch,songTitle,songAt,decode,encode,parse};
 })();
 if(typeof module!=='undefined')module.exports=GBMusicEngine;

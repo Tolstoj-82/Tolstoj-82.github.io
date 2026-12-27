@@ -15,7 +15,7 @@ h1{font-size:22px;margin:0 auto 0 4px;letter-spacing:-.6px}
 #status,small{color:#686c82;font-size:14px}
 #undo,#redo,#minus,#plus{font:24px/1 system-ui;padding:8px}
 #fresh{border:1px solid #dedfe9}
-main{position:absolute;inset:74px 0 0;background:radial-gradient(circle,#d8dbe8 1px,transparent 1.3px) center/22px 22px #f8f9fd;cursor:grab;touch-action:none;user-select:none;overflow:hidden}
+main{position:absolute;inset:74px 0 0;background:#f8f9fd;cursor:grab;touch-action:none;user-select:none;overflow:hidden}
 main:active{cursor:grabbing}
 main.crosshair{cursor:crosshair}
 #marquee{position:fixed;pointer-events:none;z-index:4;border:1.5px solid #5745cb;background:#5745cb1c;border-radius:3px}
@@ -63,8 +63,15 @@ main:has(.reparent.dragging) .reparent{pointer-events:none}
 .name:hover{background:#8281aa19}
 .node,.node button.name{cursor:grab}
 .node.moving,.node.moving button.name{cursor:grabbing}
-.title-input{display:block;min-width:0;margin:0;resize:none;overflow:hidden;background:transparent;color:inherit;font-family:inherit;font-weight:550;border:0;outline:none;user-select:text;touch-action:auto;cursor:text}
-.node:has(.title-input){outline:2px solid #5745cb;outline-offset:2px}
+.name.title-input{
+ display:block;min-width:0;width:calc(100% - 16px);margin:8px;padding:8px 13px;
+ resize:none;overflow:hidden;user-select:text;touch-action:auto;cursor:text;
+ font-family:inherit;font-weight:550;background:white;color:#222843;caret-color:#5745cb;
+ border:0;border-radius:8px;outline:2px solid #5745cb;outline-offset:-2px;
+ box-shadow:0 0 0 3px #5745cb25
+}
+.root .name.title-input{padding:16px 12px;font-weight:650}
+.name.title-input::selection{background:#dcd6ff;color:#222843}
 .node:has(.title-input) .slash{display:none}
 .slash{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;pointer-events:none}
 .export{position:relative}
@@ -88,7 +95,7 @@ main:has(.reparent.dragging) .reparent{pointer-events:none}
 .node:has(.more[aria-expanded=true]),.node.moving{z-index:2}
 .node-actions button{display:grid;place-items:center;width:32px;height:32px;padding:0;color:#404664}
 .choices{background:white;border:1px solid #d5d9e7}
-.node-actions .more{width:21px;height:100%;border-radius:0 16px 16px 0;color:inherit;background:color-mix(in srgb,currentColor 8%,transparent);border-left:1px solid color-mix(in srgb,currentColor 19%,transparent);transition:opacity .15s,background-color .15s}
+.node-actions .more{width:21px;height:100%;border-radius:0 16px 16px 0;color:inherit;background:color-mix(in srgb,currentColor 8%,transparent);border-left:1px solid color-mix(in srgb,currentColor 19%,transparent);transition:background-color .15s}
 .choices{position:fixed;max-height:calc(100dvh - 16px);overflow:auto;padding:5px;border-radius:13px;color:#222843;font:500 15px Outfit,system-ui,sans-serif;box-shadow:0 6px 24px #17244526}
 .root .node-actions .more{border-radius:0 20px 20px 0}
 .node-actions .choices button{display:flex;align-items:center;justify-content:start;padding:8px 12px;gap:10px;width:100%;height:38px;border-radius:8px}
@@ -107,7 +114,6 @@ main:has(.reparent.dragging) .reparent{pointer-events:none}
  .node:not(:hover,:has(:focus-visible),.moving,.touch-active) .resize-frame{
   opacity:0;
   visibility:hidden;
-  transition:opacity 100ms ease 450ms,visibility 0s 550ms;
  }
  .reparent:not(:hover,:focus-visible,.visible,.from-node,.dragging){opacity:0;pointer-events:none}
 }

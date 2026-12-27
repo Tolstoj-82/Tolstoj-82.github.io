@@ -15,6 +15,7 @@ function initial(c){
   return c===3?[]:[0x92,0,c===0?0x80:0x40];
 }
 function instrument(e,prev){
+  if(song.instruments?.[e.voice])return song.instruments[e.voice].params;
   let params=prev;
   for(let i=0;i<e.prefix.length;){
     if(e.prefix[i++]===157){params=e.prefix.slice(i,i+3);i+=3;}
@@ -36,7 +37,13 @@ function example(){
 function sound(c,b){
   if(b===1)return 'Rest';
   if(b===0xa4)return M.pitch(b,engine)+' ($A4)';
-  return c===3?'Hit '+((b-1)/5):M.pitch(b,engine);
+  return c===3&&!song.huge?'Hit '+((b-1)/5):M.pitch(b,engine);
+}
+function assignVoice(c,event){
+  if(!song.huge||event.voice||event.code===1)return;
+  const type=Math.max(1,c);
+  const fallback=Object.keys(song.instruments).find(a=>song.instruments[a].type===type);
+  event.voice=song.tracks[c].events.find(e=>e.voice)?.voice??Number(fallback);
 }
 function duration(e){return song.times[e.tempo];}
 function current(){return song.tracks[channel];}
@@ -46,7 +53,7 @@ function paramsAtRow(){
   return current().events[row]?.noteSound??params;
 }
 function noteCodes(c){
-  return c===3?[1,6,11,16]:[1,...Array.from({length:72},(_,k)=>2*k+2)];
+  return c===3&&!song.huge?[1,6,11,16]:[1,...Array.from({length:72},(_,k)=>2*k+2)];
 }
 function noteCell(c,i){
   const t=song.tracks[c],e=t.events[i];
@@ -70,7 +77,7 @@ function noteCell(c,i){
     if(!picker.value)return;
     if(channel!==c||row!==i)select(c,i);
     const code=Number(picker.value);
-    if(e)e.code=code;
+    if(e){e.code=code;assignVoice(c,e);}
     else t.events.push(makeEvent(c,i,code,Number($('tempo').value)));
     changed();
     cells[i][c].querySelector('select').focus({preventScroll:true});
@@ -97,6 +104,7 @@ function inspector(){
   const tempo=$('tempo');
   tempo.replaceChildren(...song.times.map((n,i)=>new Option(`${i} (${n} ${n===1?'frame':'frames'})`,i)));
   tempo.value=e?.tempo??t.events.at(-1)?.tempo??1;
+  $('frames').disabled=!!song.huge;
   $('frames').value=song.times[tempo.value];
   $('start').textContent=(t.events.slice(0,row).reduce((a,v)=>a+duration(v),0)/M.fps).toFixed(2)+' s';
   $('loop').checked=t.loop===row;
@@ -112,6 +120,8 @@ function select(c,i){
   inspector();
 }
 function render(){
+  $('tick-setting').hidden=!song.huge;
+  $('tick-count').value=song.times[0];
   const body=document.querySelector('tbody'),frag=document.createDocumentFragment();
   cells.length=0;
   const count=Math.max(...song.tracks.map(t=>t.events.length));
@@ -211,7 +221,13 @@ function firstNote(track){
   return track.events.findIndex(event=>event.code!==1);
 }
 function replace(s,c,detect=true){
-  stop();roll.seek(0);song=s;dirty=false;
+  stop();roll.seek(0);
+  if(s.huge||song.huge){
+    $('beat-length').value=s.huge?s.times[0]*4:30;
+    $('speed').value=1;
+    syncTempo();
+  }
+  song=s;dirty=false;
   channel=c??Math.max(0,s.tracks.findIndex(track=>firstNote(track)>=0));
   row=Math.max(0,firstNote(current()));
   resetUndo();
@@ -256,7 +272,7 @@ function drawSound(c,bytes,step=null,data=null){
   let path='';
   if(wave){
     const address=bytes[0]+256*bytes[1];
-    const level=[0,1,.5,.25][(bytes[2]>>5)&3];
+    const level=step?[0,1,.5,.25][(bytes[2]>>5)&3]:1;
     for(let i=0;i<32;i++){
       const b=data?data[i>>1]:engine?.data[address+(i>>1)];
       const sample=b===undefined?1-4*Math.abs(i/32-.5):((i&1?b&15:b>>4)-7.5)/7.5;
@@ -323,18 +339,81 @@ function openSound(c,notesOnly=false){
   $('wave-controls').hidden=c!==2;
   $('pulse-controls').hidden=c===2;
   let bytes;
+  const testPitch=$('test-pitch');
+  testPitch.replaceChildren(new Option('From sequence',''));
+  for(const code of noteCodes(0).slice(1)){
+    const name=sound(0,code);
+    if(/^C[3-8]$/.test(name))testPitch.add(new Option(name,code));
+  }
+  let waveLength=0;
+  const hexInput=$('wave-hex');
+  const showWave=data=>{hexInput.value=Array.from(data??[],v=>M.hex(v).slice(1)).join('');hexInput.setCustomValidity('');};
+  hexInput.oninput=()=>{
+    if(!/^[a-f0-9]{32}$/i.test(hexInput.value)){
+      hexInput.setCustomValidity('Enter 32 hexadecimal samples.');return;
+    }
+    hexInput.setCustomValidity('');
+    draft[address()]=hexInput.value.match(/../g).map(s=>parseInt(s,16));
+    drawSound(2,bytes,null,draft[address()]);
+  };
+  const pool=Object.entries(song.instruments??{}).filter(([,v])=>v.type===Math.max(1,c));
+  const draft=structuredClone(song.waveEdits??{});
+  const graph=$('sound-graph'),address=()=>bytes[0]+256*bytes[1];
+  const samples=()=>draft[address()]??engine?.data.slice(address(),address()+16);
+  graph.classList.toggle('drawable',c===2);
+  let last=null;
+  function paint(e){
+    if(!graph.hasPointerCapture(e.pointerId))return;
+    const rect=graph.getBoundingClientRect();
+    const x=Math.max(0,Math.min(31,Math.floor(32*(e.clientX-rect.left)/rect.width)));
+    const y=Math.max(0,Math.min(15,Math.round(15*(.96-(e.clientY-rect.top)/rect.height)/.92)));
+    const data=draft[address()]??=Array.from(samples()??new Uint8Array(16));
+    const start=last?.x??x;
+    for(let i=Math.min(start,x);i<=Math.max(start,x);i++){
+      const value=start===x?y:Math.round(last.y+(y-last.y)*(i-start)/(x-start));
+      data[i>>1]=i&1?(data[i>>1]&240)|value:(data[i>>1]&15)|(value<<4);
+    }
+    last={x,y};showWave(data);drawSound(c,bytes,null,data);
+  }
+  graph.onpointerdown=e=>{
+    if(c!==2||e.button!==0)return;
+    if(song.huge&&!waves.has(address()))return;
+    last=null;graph.setPointerCapture(e.pointerId);paint(e);
+  };
+  graph.onpointermove=c===2?paint:null;
+  $('pitch-sweep').hidden=!song.huge||c!==0;
+  $('length-controls').hidden=!song.huge;
+  $('length-limit').max=c===2?255:63;
+  $('advanced').hidden=!!song.huge;
+  $('scope-label').title=song.huge?'Changes affect every use of this instrument.':'';
+  $('inherit-sound').hidden=!!song.huge||!notesOnly;
+  $('length-limit').oninput=()=>{if(c===2)waveLength=+$('length-limit').value;else bytes[2]=(bytes[2]&192)|+$('length-limit').value;syncControls();};
+  for(const id of ['sweep-time','sweep-direction','sweep-shift']){
+    $(id).onchange=()=>{
+      bytes[1]=(bytes[1]&128)|(+$('sweep-time').value<<4)|+$('sweep-direction').value|+$('sweep-shift').value;
+      syncControls();
+    };
+  }
   function syncControls(updateText=true){
     params.setCustomValidity('');
-    if(notesOnly && window.applyTrepSong && romSong){
+    if(!song.huge && notesOnly && window.applyTrepSong && romSong){
       const trial={...track,events:events.map((e,i)=>picked.has(i)?{...e,noteSound:String(bytes)===String(bases[i])?null:bytes}:e)};
       $('sound-export').hidden=soundTrack(trial,c).events.every((e,i)=>e.prefix.length===events[i].prefix.length);
     }
-    drawSound(c,bytes);
+    drawSound(c,bytes,null,c===2?samples():null);
+    $('length-limit').value=c===2?waveLength:bytes[2]&63;
+    $('length-ms').value=Math.round(((c===2?256:64)-Number($('length-limit').value))*1000/256)+' ms';
+    $('sweep-time').value=(bytes[1]>>4)&7;
+    $('sweep-direction').value=bytes[1]&8;
+    $('sweep-shift').value=bytes[1]&7;
     if(updateText)params.value=bytes.map(v=>M.hex(v).slice(1)).join(' ');
     if(c===2){
       const address=bytes[0]+256*bytes[1];
       const choices=new Map(waves);
-      if(!choices.has(address))choices.set(address,'Imported wave '+M.hex(address,4));
+      const blocked=song.huge&&!choices.has(address);
+      graph.classList.toggle('drawable',!blocked);
+      hexInput.readOnly=!!blocked;showWave(samples());
+      if(!choices.has(address))choices.set(address,blocked?'Unverified slot (read only)':'Imported wave '+M.hex(address,4));
       $('waveform').replaceChildren(...Array.from(choices,([addr,name])=>new Option(name,addr)));
       $('waveform').value=address;
       $('level').selectedIndex=(bytes[2]>>5)&3;
@@ -344,8 +423,10 @@ function openSound(c,notesOnly=false){
     Array.from(duty.children).forEach((button,i)=>button.setAttribute('aria-pressed',String(i===(bytes[2]>>6))));
     volume.value=env>>4;
     $('volume-value').value=volume.value+' / 15';
-    sweep.value=period?(env&8?1:-1)*(8-period):0;
-    $('sweep-value').value=period?(env&8?'Fade in +':'Fade out -')+(8-period):'Steady';
+    sweep.value=period;
+    $('fade-direction').value=env&8;
+    $('fade-direction').disabled=!period;
+    $('sweep-value').value=period?Math.round(period*1000/64)+' ms per step':'Steady';
   }
   duty.onclick=e=>{
     const button=e.target.closest('button');
@@ -355,10 +436,9 @@ function openSound(c,notesOnly=false){
     syncControls();browse();
   };
   volume.oninput=()=>{bytes[0]=(bytes[0]&15)|(Number(volume.value)<<4);syncControls();};
-  sweep.oninput=()=>{
-    const n=Number(sweep.value);
-    bytes[0]=(bytes[0]&240)|(n>0?8:0)|(n?8-Math.abs(n):0);
-    syncControls();
+  $('fade-direction').onchange=sweep.oninput=()=>{
+    bytes[0]=(bytes[0]&240)|+$('fade-direction').value|+sweep.value;
+    syncControls();browse();
   };
   $('waveform').onchange=()=>{
     const addr=Number($('waveform').value);
@@ -373,7 +453,24 @@ function openSound(c,notesOnly=false){
     });
     scope.value=starts.filter(start=>start<=(channel===c?row:0)).at(-1);
   }
+  if(song.huge){
+    if(!pool.length)return message('No instruments assigned to this channel.',true);
+    $('scope-label').hidden=false;
+    scope.replaceChildren(...pool.map(([a,v])=>new Option('Shared instrument '+v.id,a)));
+    const active=events[indices[0]??row]?.voice||events.find(e=>e.voice)?.voice;
+    if(pool.some(([a])=>+a===active))scope.value=active;
+    if(c===2){
+      waves.clear();
+      const table=engine.huge[romSong-1].sample;
+      engine.waves.filter(a=>a>=table&&a<table+256&&(a-table)%16===0).forEach(a=>waves.set(a,'Wave '+((a-table)/16)));
+    }
+  }
   scope.onchange=()=>{
+    if(song.huge){
+      const v=song.instruments[scope.value];
+      waveLength=v.length;bytes=v.params.slice();$('timed').checked=v.timed;
+      syncControls();return;
+    }
     const e=events[Number(scope.value)||0];
     const first=indices[0];
     bytes=notesOnly?[...(events[first].noteSound??bases[first])]:[...(e?instrument(e,initial(c)):track.defaults??initial(c))];
@@ -390,6 +487,7 @@ function openSound(c,notesOnly=false){
     syncControls(false);
   };
   function valid(){
+    if(c===2&&!hexInput.reportValidity())return false;
     if(!params.validity.valid)$('advanced').open=true;
     return params.reportValidity();
   }
@@ -407,8 +505,8 @@ function openSound(c,notesOnly=false){
       }
     });
   }
-  collect(song,'Current');
-  if(engine)for(const option of $('song').options){
+  if(!song.huge)collect(song,'Current');
+  if(engine&&!song.huge)for(const option of $('song').options){
     if(!option.disabled)collect(M.songAt(engine,Number(option.value)),option.text);
   }
   function browse(){
@@ -456,7 +554,8 @@ function openSound(c,notesOnly=false){
       audio();
       const start=indices[0]??(Number(scope.value)||0);
       const note=+$("test-pitch").value?{code:+$("test-pitch").value}:events.slice(start).find(e=>e.code!==1)??{code:50};
-      tone(c,note,bytes,context.currentTime,1.25,true);
+      const fx=c===2?{wave:samples()}:null;
+      tone(c,{...note,voice:+scope.value},bytes,context.currentTime,1.25,true,fx);
       updateTransport();
     }catch(e){report(e);}
   };
@@ -471,6 +570,13 @@ function openSound(c,notesOnly=false){
   $('inherit-sound').onclick=()=>setNotes(null);
   $('apply-params').onclick=()=>{
     if(!valid())return;
+    if(Object.keys(draft).length)song.waveEdits=draft;
+    if(song.huge){
+      const v=song.instruments[scope.value];
+      v.params=bytes;if(c===2)v.length=waveLength;v.timed=$('timed').checked;
+      if(notesOnly)for(const i of indices)events[i].voice=+scope.value;
+      $('instrument').close();changed();return;
+    }
     if(notesOnly)return setNotes(bytes);
     const targets=scope.value==='all'?starts:[Number(scope.value)];
     if(scope.value==='all')track.defaults=bytes;
@@ -492,10 +598,21 @@ $('frames').onchange=()=>{
   const index=$('tempo').value;
   song.times[index]=value;changed();$('tempo').value=index;$('frames').value=value;
 };
-$('insert').onclick=()=>{
+$('insert-row').onclick=$('insert').onclick=()=>{
+  if(!current().events[row])return message('Select a note or rest first.',true);
+  if(song.huge){
+    try{
+      const position=current().events.slice(0,row).reduce((sum,e)=>sum+e.tempo+1,0);
+      song=HugeDriver.insert(engine,romSong,song,channel,position);
+      let cursor=0;
+      row=current().events.findIndex(e=>(cursor+=e.tempo+1)>position);
+      changed();
+    }catch(error){report(error);}
+    return;
+  }
   const t=current(),e=t.events[row];
   if(t.loop!==null&&t.loop>row)t.loop++;
-  t.events.splice(row,0,{code:e.code,tempo:e.tempo,prefix:e.prefix});
+  t.events.splice(row,0,{code:1,tempo:e.tempo,prefix:e.prefix});
   e.prefix=[];changed();
 };
 $('delete').onclick=()=>{
@@ -516,7 +633,7 @@ $('load').onclick=()=>$('rom').click();
 let romSong=0;
 function loadRom(next,filename,selected=0){
   const options=[],failures=new Map();
-  for(let n=1;n<=17;n++){
+  for(let n=1;n<=(next.huge?.length??17);n++){
     try{M.songAt(next,n);options.push(n);}catch(error){failures.set(n,error.message);}
   }
   if(!options.length&&!readRomEffects(next).length)throw Error('No readable songs found. Check the game revision.');
@@ -525,7 +642,7 @@ function loadRom(next,filename,selected=0){
   waves.clear();
   next.waves.forEach((addr,i)=>waves.set(addr,['Default','Alternate','Four lines','Game over'][i]));
   effectEditor.loadRom(next,filename);romSong=options.includes(selected)?selected:(options[0]??0);
-  $('song').replaceChildren(...Array.from({length:17},(_,i)=>{
+  $('song').replaceChildren(...Array.from({length:next.huge?.length??17},(_,i)=>{
     const option=new Option(M.songTitle(engine,i+1),i+1);
     option.disabled=failures.has(i+1);
     if(option.disabled)option.title=failures.get(i+1);
@@ -557,7 +674,7 @@ $('rom').onchange=async()=>{
 
     if(!count){replace(M.empty());$('fx-mode').click();message('No compatible songs. Sound effects loaded.');return;}
     replace(M.songAt(engine,romSong));
-    message(count+' of 17 songs readable.');
+    message(next.huge?count+' hUGE songs loaded.':count+' of 17 songs readable.');
   }catch(e){report(e);}
 };
 $('song').onchange=async()=>{
@@ -593,7 +710,16 @@ $('import-button').onclick=async()=>{
 };
 function exportSong(save){
   if(!song.tracks.some(t=>t.events.length)){message('Add a note first.',true);return;}
-  const text=M.encode(compiledSong());
+  let text;
+  try{
+    text=song.huge?'':M.encode(compiledSong());
+    const changes=song.huge?HugeDriver.patch(engine,romSong,song).changes:
+      Object.entries(song.waveEdits??{}).flatMap(([a,bytes])=>bytes.map((v,i)=>[+a+i,0,v]));
+    if(song.huge&&!changes.length)return message('No hUGE changes to export.');
+    for(const [a,,v] of changes){
+      text+='\nSECTION "Edit'+a+'", ROMX['+M.hex(a,4)+'], BANK[1]\n  db '+M.hex(v)+'\n';
+    }
+  }catch(error){return report(error);}
   if(!save){source.value=text;message('Assembly updated from the grid.');return;}
   downloadAssembly('EditorSong',text);
   cleanSong=checkpoint.data;dirty=false;message('Exported EditorSong'+$('extension').value+'.');
@@ -696,6 +822,22 @@ const sources=new Set();
 function tone(c,e,params,when,seconds,preview=false,fx=null){
   if(e.code===1)return;
   const rate=context.sampleRate;
+  const voice=song.instruments?.[e.voice];
+  if(song.huge&&!fx){
+    const hz=engine.hz[e.code/2-1];
+    if(c===3){
+      const pitch=e.code/2-1;
+      fx={env:params[0]??0,poly:Math.max(0,Math.min(13,13-Math.floor(pitch/4)))*16+((params[2]&128)>>4)+(3-pitch%4)};
+    }else if(c<2){
+      fx={timed:preview?$('timed').checked:voice?.timed,length:params[2]&63,pitch:Math.round(2048-131072/hz),
+        sweep:c===0?(params[1]>>4)&7:0,shift:params[1]&7,direction:params[1]&8?-1:1};
+    }
+    if(e.cut!==null&&e.cut!==undefined)seconds=Math.min(seconds,Math.max(1,e.cut)/M.fps/speed);
+  }
+  if(c===2&&song.huge){
+    const timed=preview?$('timed').checked:voice?.timed;
+    if(timed)seconds=Math.min(seconds,(256-(preview?+$('length-limit').value:voice.length))/256);
+  }
   const noise=c===3?(fx??M.noiseHit(e.code,engine)):null;
   if(fx?.timed)seconds=Math.min(seconds,((c===2?256:64)-fx.length)/256);
   if(noise)seconds=Math.min(seconds,noise.limit??Infinity);
@@ -713,7 +855,7 @@ function tone(c,e,params,when,seconds,preview=false,fx=null){
   }
   const duty=[.125,.25,.5,.75][params[2]>>6];
   const waveAddress=params[0]+256*params[1];
-  const wave=fx?.wave??engine?.data.slice(waveAddress,waveAddress+16);
+  const wave=fx?.wave??song.waveEdits?.[waveAddress]??engine?.data.slice(waveAddress,waveAddress+16);
   let sweepIndex=0,periodValue=fx?.pitch;
   const sweepOverflow=()=>fx?.direction===1 && fx.shift && periodValue+(periodValue>>fx.shift)>2047;
   if(sweepOverflow())return;
@@ -729,7 +871,7 @@ function tone(c,e,params,when,seconds,preview=false,fx=null){
       const k=Math.floor(phase*32),b=wave?.[k>>1];
       const sample=b===undefined?1-4*Math.abs(phase-.5):((k&1?b&15:b>>4)-7.5)/7.5;
       value=sample*[0,1,.5,.25][(params[2]>>5)&3];
-      phase=(phase+freq/(2*rate))%1;
+      phase=(phase+freq/((song.huge?1:2)*rate))%1;
     }else{
       const steps=period?Math.floor(t*64/period):0;
       const gain=Math.max(0,Math.min(15,vol+(env&8?steps:-steps)))/15;
@@ -849,6 +991,16 @@ titles.forEach((title,c)=>{
 });
 $('play-section').onclick=()=>playing||sources.size?stop():play();
 $('audition').onclick=audition;
+$('tick-count').onchange=()=>{
+  const ticks=+$('tick-count').value;
+  if(!song.huge||!Number.isInteger(ticks)||ticks<1||ticks>32){
+    $('tick-count').value=song.times[0];return;
+  }
+  song.times=HugeDriver.timings(ticks);
+  $('beat-length').value=ticks*4;
+  $('speed').value=1;
+  syncTempo();changed();
+};
 function baseBpm(){
   return 60*M.fps/Math.min(256,Math.max(1,+$('beat-length').value||30));
 }
@@ -903,10 +1055,10 @@ $('apply-tempo').onclick=async()=>{
       return;
     }
     const beat=+$('beat-length').value;
-    const nextBeat=Math.max(1,Math.min(256,Math.round(beat/ratio)));
+    const nextBeat=song.huge?times[0]*4:Math.max(1,Math.min(256,Math.round(beat/ratio)));
     const details=[];
     if(rounded)details.push('Note lengths will be rounded to whole Game Boy frames.');
-    if(window.applyTrepSong&&engine&&romSong){
+    if(!song.huge&&window.applyTrepSong&&engine&&romSong){
       const {shared}=M.timingPatch(engine,romSong,times);
       if(shared.length)details.push('Saving to the ROM may also change the timing of '+shared.join(', ')+'.');
     }

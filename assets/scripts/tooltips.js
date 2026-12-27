@@ -19,7 +19,7 @@
     const target=event.target;
     if(owner?.contains(target))return;
     hide();
-    if(target.closest('.info-tooltip,.roll-note,.logo-info,.downloads-info,.file-symbol-wrap,.person-achievements,.medal-count-tip,.link-card-heading strong,.color-settings label:has(.swatch-tooltip),.typography-tile-wrap.is-disabled'))return;
+    if(target.closest('[data-no-tooltip],.info-tooltip,.roll-note,.logo-info,.downloads-info,.file-symbol-wrap,.person-achievements,.medal-count-tip,.link-card-heading strong,.color-settings label:has(.swatch-tooltip),.typography-tile-wrap.is-disabled'))return;
     const el=target.closest('[title],[data-tooltip],[data-tip],button[aria-label],input[type=range][aria-label],select[aria-label]');
     if(!el || el.matches('option,svg,title'))return;
     if(!(el instanceof HTMLElement))return;

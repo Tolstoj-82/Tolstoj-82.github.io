@@ -109,26 +109,34 @@ pre{padding:8px}
   background:white;text-align:center;border-right:1px solid #bac3d9;font:12px/23px Consolas,monospace}
 /* Key faces span the row seams without changing the semitone grid. */
 .piano-key-row .roll-key{
+  --face-width:100%;--key-light:#ffcf52;--key-end:#ffe89c;
   display:block;height:var(--lane);line-height:var(--lane);text-align:right;padding-right:6px;
-  color:#3e5064;border-right:2px solid #8797aa;background:linear-gradient(90deg,#e1e6eb,#fff 22%,#fff 88%,#edf0f5)
+  color:#3e5064;border-right:2px solid #8797aa;background:#fff
 }
 .piano-key-row:not(.sharp):has(+ .piano-key-row:not(.sharp)) .roll-key{
   box-shadow:inset 0 -1px #98a5b3,inset 0 -3px #e1e6ec
 }
 .piano-key-row.octave .roll-key{color:#174f78;font-weight:bold}
 .piano-key-row.sharp .roll-key{
-  text-align:center;padding-right:18px;color:white;font-size:11px;
-  background:linear-gradient(transparent 46%,#dfe5ec 46% 50%,#98a5b3 50% 54%,transparent 54%),
-    linear-gradient(90deg,#fff 88%,#edf0f5)
+  --face-width:calc(100% - 18px);
+  padding-right:21px;color:white;font-size:11px;
+  /* Each half behind a black key belongs to the neighboring white key. */
+  background:
+    linear-gradient(#98a5b3,#98a5b3) center/100% 1px no-repeat,
+    var(--upper-key,linear-gradient(white,white)) top/100% 50% no-repeat,
+    var(--lower-key,linear-gradient(white,white)) bottom/100% 50% no-repeat
 }
 .piano-key-row.sharp .roll-key::before{
-  content:"";position:absolute;inset:2px 18px 2px 0;z-index:-1;
-  background:linear-gradient(#434c5a,#212937 24%,#121823 82%,#303845);
+  content:"";position:absolute;inset:2px auto 2px 0;width:var(--face-width);z-index:-1;
+  background:#080808;
   border:1px solid #101722;border-left:0;border-radius:0 4px 4px 0;
   box-shadow:inset -3px 0 0 #ffffff18,1px 2px 2px #172b4d40
 }
-.piano-key-row.in-scale:not(.sharp) .roll-key{color:#075749;background:linear-gradient(90deg,#b2eddf,#e4fff7)}
-.piano-key-row.sharp.in-scale .roll-key::before{background:linear-gradient(#237d73,#084c46);border-color:#063c36}
+.piano-key-row.in-scale .roll-key::after{
+  content:"";position:absolute;left:calc(var(--face-width) / 2);top:50%;transform:translate(-50%,-50%);
+  width:7px;height:7px;background:#00aa89;border-radius:50%;box-shadow:0 0 0 1px #075749
+}
+
 .roll-ruler{position:sticky;top:0;z-index:4;background-color:#e7f5ff;overflow:clip}
 .roll-ruler .roll-key{background:#e7f5ff}
 .roll-tick{position:absolute;top:0;padding:4px;font:12px Consolas,monospace;color:#555975}
@@ -417,7 +425,13 @@ button.roll-note.resizing{cursor:ew-resize;z-index:2}
 #tempo-panel #apply-tempo{color:white;padding:10px}
 
 #roll-sheet .roll-lane:not(.sharp) .roll-key.key-hover{
-  background:linear-gradient(90deg,#ffcf52,#ffe89c);color:#493000;box-shadow:none
+  background:linear-gradient(90deg,#ffcf52,#ffe89c);color:#493000
+}
+.piano-key-row:has(.key-hover) + .sharp .roll-key{
+  --upper-key:linear-gradient(90deg,var(--key-light),var(--key-end))
+}
+.sharp:has(+ .piano-key-row .key-hover) .roll-key{
+  --lower-key:linear-gradient(90deg,var(--key-light),var(--key-end))
 }
 #roll-sheet .sharp .roll-key.key-hover{color:#382600}
 #roll-sheet .sharp .roll-key.key-hover::before{
@@ -472,3 +486,12 @@ button.roll-note.resizing{cursor:ew-resize;z-index:2}
   #effects section{padding:10px 12px}
   #fx-library{max-height:105px}
 }
+
+#sound-graph.drawable{touch-action:none;cursor:crosshair;user-select:none}
+#pitch-sweep:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#pitch-sweep select,#length-limit{width:100%}
+#length-limit{direction:rtl}
+
+#tick-setting:not([hidden]){display:flex;align-items:center;gap:6px}
+#tick-count{width:4.5em}
+#wave-hex{font:14px Consolas,monospace;width:100%;min-width:0}
